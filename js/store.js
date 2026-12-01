@@ -14,7 +14,7 @@ const Store = (() => {
   const KEY_LEMBRAR = "cf_lembrar_ate_v1"; // localStorage: "lembrar neste aparelho" (só modo navegador)
 
   // Cole aqui a URL do App da Web (termina em /exec) para que todo aparelho abra direto no login.
-  const URL_PADRAO = "";
+  const URL_PADRAO = "https://script.google.com/macros/s/AKfycbwRrCwmYX_NqoCacdiCWBjnHTD039aQ9YCmYZZZdii9QJHssioqu5ChEQIWgTQvYNQ/exec";
 
   const TABELAS = ["pessoas", "lancamentos", "fixas", "pagamentos", "ciclos", "ajustes", "linhas", "valores", "cartoes", "metas", "aportes"];
   const vazio = () => ({ pessoas: [], lancamentos: [], fixas: [], pagamentos: [], ciclos: [], ajustes: [], linhas: [], valores: [], cartoes: [], metas: [], aportes: [] });

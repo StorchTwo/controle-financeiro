@@ -79,7 +79,7 @@ O site está publicado pelo **GitHub Pages** em **https://storchtwo.github.io/co
 7. Restaure o backup em **Ajustes → Restaurar backup**.
 8. Troque a senha em **Ajustes → Trocar senha**. Use de 6 a 12 números.
 
-Se quiser, cole a URL em `URL_PADRAO`, no começo de `js/store.js`. Assim todo aparelho já abre direto no login da planilha.
+O App da Web já está implantado e o endereço está em `URL_PADRAO`, no começo de `js/store.js`. Por isso todo aparelho abre direto no login da planilha. O modo "Neste navegador" continua disponível em **alterar conexão**.
 
 - **Backup automático:** no Apps Script, execute `instalarBackup` uma vez. O sistema faz uma cópia toda segunda-feira e guarda as 8 mais recentes.
 - **Esqueceu a senha:** execute `redefinirSenha`.

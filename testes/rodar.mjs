@@ -221,7 +221,7 @@ const CENARIOS = {
   // ------------------------------------------------------------------
   async ajustes(t) {
     await t.abrir("");
-    await t.ev(`localStorage.clear(); sessionStorage.clear(); location.reload()`);
+    await t.ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem('cf_config_v1', JSON.stringify({ modo: 'local', url: '' })); location.reload()`);
     await new Promise((r) => setTimeout(r, 1500));
     await t.ev(`(()=>{ const f=document.querySelector('#authForm'); f.senha.value='1234'; f.confirma.value='1234'; f.lembrar.checked=true; f.requestSubmit(); })()`);
     await new Promise((r) => setTimeout(r, 2200));
