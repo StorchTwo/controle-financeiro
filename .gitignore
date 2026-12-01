@@ -1,0 +1,11 @@
+# Prints gerados pelos testes
+testes/prints/
+# Arquivo vazio que já existia na pasta (não faz parte do sistema)
+index.html,app.py
+# Configuração local do clasp (identifica o seu projeto no Google)
+.clasp.json
+apps-script/.clasp.json
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini

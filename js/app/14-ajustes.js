@@ -1,0 +1,169 @@
+// Telas de Ajustes e Despesas fixas, e cadastro de cartões.
+// Parte do Controle Financeiro — os arquivos de js/app/ são carregados em ordem pelo index.html.
+"use strict";
+
+// ==========================================================
+// Tela: Despesas fixas
+// ==========================================================
+function telaFixas() {
+  topo(`<a href="#/ajustes">‹ Ajustes</a> · Entram sozinhas em todo fechamento`, "Despesas fixas", `<button type="button" class="btn btn--primary" data-action="nova-fixa">+ Nova fixa</button>`);
+  const fixas = [...D().fixas].sort((a, b) => (b.ativo - a.ativo) || b.valor - a.valor);
+  const ativas = fixas.filter((f) => f.ativo && (!f.fim || f.fim >= cicloHoje()));
+  const porPessoa = new Map();
+  ativas.forEach((f) => {
+    const l = ids(f.participantes).filter((id) => pessoa(id));
+    const quem = l.length ? l : eu() ? [eu().id] : [];
+    quem.forEach((id) => porPessoa.set(id, (porPessoa.get(id) || 0) + f.valor / quem.length));
+  });
+  $("#view").innerHTML = `
+    <section class="kpis">
+      <div class="card kpi"><span>Total fixo por mês</span><b class="num">${brl(soma(ativas, (f) => f.valor))}</b><small>${ativas.length} ativas</small></div>
+      ${[...porPessoa.entries()].map(([id, v]) => `<div class="card kpi"><span>${esc(nomePessoa(id))}</span><b class="num">${brl(v)}</b><small>por mês</small></div>`).join("")}
+    </section>
+    <div class="card">
+      ${fixas.length ? `<div class="table-wrap"><table class="table-cards">
+        <thead><tr><th>Descrição</th><th>Categoria</th><th>Quem paga</th><th>Período</th><th class="r">Valor</th></tr></thead>
+        <tbody>${fixas.map((f) => { const q = ids(f.participantes); return `
+          <tr class="clickable ${f.ativo ? "" : "is-off"}" data-edit="fixa" data-id="${f.id}">
+            <td class="c-full"><b>${esc(f.descricao)}</b> ${f.casa ? `<span class="tag tag--casa">casa</span>` : ""} ${f.ativo ? "" : `<span class="badge badge--off">cancelada</span>`}</td>
+            <td data-label="Categoria">${esc(nomeCat(f.categoria))}</td>
+            <td data-label="Quem paga">${esc((q.length ? q : eu() ? [eu().id] : []).map(nomePessoa).join(", "))}</td>
+            <td data-label="Período">desde ${curtoCiclo(f.inicio || cicloHoje())}${f.fim ? ` até ${curtoCiclo(f.fim)}` : ""}</td>
+            <td data-label="Valor" class="r num">${brl(f.valor)}</td></tr>`; }).join("")}</tbody></table></div>`
+      : `<div class="empty"><div class="empty__icon">🔁</div><h3>Nenhuma despesa fixa</h3><p>Cadastre assinaturas (Netflix, Disney, YouTube), aluguel, internet… Elas entram sozinhas em todo fechamento, sem precisar lançar de novo.</p>
+          <div class="row"><button type="button" class="btn btn--primary" data-action="nova-fixa">+ Nova fixa</button></div></div>`}
+    </div>`;
+}
+
+// ==========================================================
+// Tela: Ajustes
+// ==========================================================
+function telaAjustes() {
+  topo("Pessoas, cartões, despesas fixas e dados", "Ajustes");
+  const a = Store.ajustes;
+  const todas = [...D().pessoas].sort((x, y) => (y.ativo - x.ativo) || (y.voce - x.voce) || (x.grupo === "casa" ? 0 : 1) - (y.grupo === "casa" ? 0 : 1) || x.ordem - y.ordem || x.nome.localeCompare(y.nome));
+  const ks = [...D().cartoes].sort((x, y) => (y.ativo - x.ativo) || x.ordem - y.ordem || x.nome.localeCompare(y.nome));
+  const fixasAtivas = D().fixas.filter((f) => f.ativo && (!f.fim || f.fim >= cicloHoje()));
+  $("#view").innerHTML = `
+    <section class="settings">
+      <div class="stack">
+        <div class="card">
+          <div class="card__head"><div><h2>Cartões</h2><p>Cada um com seu dia de fechamento e vencimento</p></div><button type="button" class="btn btn--primary btn--sm" data-action="novo-cartao">+ Cartão</button></div>
+          <div class="card__body"><div class="list">
+            ${ks.map((k) => `<button type="button" class="list__item list__item--btn ${k.ativo ? "" : "is-off"}" data-action="editar-cartao" data-id="${k.id}" style="--k:${k.cor}">
+              <span class="kbolha"></span>
+              <span class="grow"><b>${esc(nomeCartao(k))}</b><small>fecha dia ${k.fechamento} · vence dia ${k.vencimento}${k.ativo ? "" : " · cancelado"}</small></span>
+              <span class="muted">✎</span></button>`).join("") || `<p class="muted">Nenhum cartão. Cadastre para que cada compra caia sozinha na fatura certa.</p>`}
+          </div></div>
+        </div>
+        <div class="card">
+          <div class="card__head"><div><h2>Pessoas</h2><p>Quem divide gastos com você</p></div><button type="button" class="btn btn--primary btn--sm" data-action="nova-pessoa">+ Pessoa</button></div>
+          <div class="card__body"><div class="list">
+            ${todas.map((p) => `<button type="button" class="list__item list__item--btn ${p.ativo ? "" : "is-off"}" data-action="editar-pessoa" data-id="${p.id}">
+              <span class="avatar cor-${esc(p.cor)} avatar--cor">${esc(iniciais(p.nome))}</span>
+              <span class="grow"><b>${esc(p.nome)}${p.voce ? " (você)" : ""}</b><small>${p.grupo === "casa" ? "Coluna própria" : "Em Outros"}${p.morador ? " · divide a casa" : ""}${p.telefone ? " · " + esc(p.telefone) : ""}${p.ativo ? "" : " · inativa"}</small></span>
+              <span class="muted">✎</span></button>`).join("") || `<p class="muted">Nenhuma pessoa cadastrada.</p>`}
+          </div></div>
+        </div>
+      </div>
+      <div class="stack">
+        <a class="card atalho" href="#/fixas">
+          <span class="atalho__ic">🔁</span>
+          <span class="grow"><b>Despesas fixas</b><small>${fixasAtivas.length} ativas · ${brl(soma(fixasAtivas, (f) => f.valor))} por mês (assinaturas, aluguel…)</small></span>
+          <span class="muted">›</span>
+        </a>
+        <div class="card">
+          <div class="card__head"><h2>Aparência e controle</h2></div>
+          <div class="card__body stack">
+            <div class="f"><span>Tema</span>
+              <div class="seg" role="group" aria-label="Tema">${[["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]].map(([v, n]) => `<button type="button" data-action="tema" data-tema="${v}" class="${(localStorage.getItem("cf_tema") || "auto") === v ? "is-active" : ""}">${n}</button>`).join("")}</div></div>
+            <div class="row-btns"><button type="button" class="btn btn--ghost" data-action="limites">Limites por categoria${lerLimites().size ? ` (${lerLimites().size})` : ""}</button></div>
+          </div>
+        </div>
+        <form class="card" id="formAjustes">
+          <div class="card__head"><h2>Cobrança</h2></div>
+          <div class="card__body stack">
+            <label class="f"><span>Chave Pix (vai na mensagem do WhatsApp)</span><input name="pix" value="${esc(a.pix)}" placeholder="CPF, e-mail, telefone ou chave aleatória" autocomplete="off" /></label>
+            <div><button class="btn btn--primary">Salvar</button></div>
+          </div>
+        </form>
+        <div class="card">
+          <div class="card__head"><h2>Dados e backup</h2></div>
+          <div class="card__body stack">
+            <div class="row-btns">
+              <button type="button" class="btn btn--ghost" data-action="exportar-json">Baixar backup</button>
+              <button type="button" class="btn btn--ghost" data-action="importar-json">Restaurar backup</button>
+              <button type="button" class="btn btn--ghost" data-action="exportar-tudo-csv">Todos os lançamentos (CSV)</button>
+            </div>
+            <div class="row-btns"><button type="button" class="btn btn--ghost" data-action="exemplo">Carregar exemplo do fechamento</button>
+              <button type="button" class="btn btn--ghost" data-action="exemplo-ano" data-valores="1">Carregar exemplo do ano</button></div>
+            <p class="hint">O backup é um arquivo .json com tudo. O CSV abre no Excel.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card__head"><h2>Conexão e segurança</h2></div>
+          <div class="card__body stack">
+            ${Store.lembrando ? `<p class="note">🔓 Este aparelho não pede a senha até ${new Date(Number(localStorage.getItem("cf_lembrar_ate_v1"))).toLocaleDateString("pt-BR")}. <button type="button" class="link" data-action="esquecer-aparelho">Voltar a pedir a senha</button></p>` : ""}
+            <p class="note">Os dados estão ${Store.modo === "sheets" ? "na sua <strong>Planilha Google</strong>." : "<strong>só neste navegador</strong>. Para usar no celular e no computador com os mesmos dados, conecte a Planilha Google (veja o LEIA-ME)."}</p>
+            <div class="row-btns">
+              <button type="button" class="btn btn--ghost" data-action="trocar-senha">Trocar senha</button>
+              <button type="button" class="btn btn--ghost" data-action="conexao">Alterar conexão</button>
+              <button type="button" class="btn btn--ghost" data-action="sair">Sair</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  $("#formAjustes").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await tarefa(() => Store.salvar("ajustes", { ...Store.ajustes, id: "geral", pix: e.target.pix.value.trim() }), "Salvo.");
+  });
+}
+
+// ==========================================================
+// Cartões
+// ==========================================================
+function abrirCartao(k = null) {
+  const f = $("#formCartao");
+  f.reset();
+  k = k || { fechamento: "", vencimento: "", cor: "#1d4ed8", ativo: true };
+  $("#dlgCartaoTitle").textContent = k.id ? "Editar cartão" : "Novo cartão";
+  f.id.value = k.id || "";
+  f.nome.value = k.nome || "";
+  f.titular.value = k.titular || "";
+  f.fechamento.value = k.fechamento || "";
+  f.vencimento.value = k.vencimento || "";
+  f.cor.value = k.cor || "#1d4ed8";
+  f.ativo.value = String(k.ativo !== false);
+  $("#btnExcluirCartao").hidden = !k.id;
+  $("#dlgCartao").showModal();
+  if (!k.id) setTimeout(() => f.nome.focus(), 50);
+}
+
+async function salvarCartao(e) {
+  e.preventDefault();
+  const f = e.target;
+  const fe = parseInt(f.fechamento.value, 10), ve = parseInt(f.vencimento.value, 10);
+  if (!f.nome.value.trim()) return toast("Informe o nome do cartão.", true);
+  if (!(fe >= 1 && fe <= 31) || !(ve >= 1 && ve <= 31)) return toast("Informe os dias de fechamento e vencimento (1 a 31).", true);
+  const existe = f.id.value ? cartao(f.id.value) : null;
+  await tarefa(async () => {
+    const k = await Store.salvar("cartoes", { ...(existe || {}), id: f.id.value || undefined, nome: f.nome.value.trim(), titular: f.titular.value.trim(),
+      fechamento: fe, vencimento: ve, cor: f.cor.value, ativo: f.ativo.value === "true", ordem: existe ? existe.ordem : D().cartoes.length + 1 });
+    await ligarCartaoAoAno(k);
+  }, "Cartão salvo.");
+  $("#dlgCartao").close();
+  render();
+}
+
+/** Garante uma linha no Ano (despesas variáveis) que puxa a fatura do cartão. */
+async function ligarCartaoAoAno(k) {
+  const origem = `cartao:${k.id}`;
+  if (D().linhas.some((l) => l.origem === origem)) return;
+  const nome = k.nome.toLowerCase();
+  const mesma = D().linhas.find((l) => l.tipo === "variavel" && !l.origem && (l.nome.toLowerCase() === nome || l.nome.toLowerCase().startsWith(nome + " ")));
+  const detalhe = `fecha ${pad(k.fechamento)} · vence ${pad(k.vencimento)}`;
+  if (mesma) await Store.salvar("linhas", { ...mesma, origem, cor: mesma.cor || k.cor, detalhe: mesma.detalhe || detalhe });
+  else await Store.salvar("linhas", { tipo: "variavel", nome: nomeCartao(k), detalhe, cor: k.cor, origem, ativo: true,
+    ordem: Math.max(0, ...D().linhas.filter((l) => l.tipo === "variavel").map((l) => l.ordem)) + 1 });
+}

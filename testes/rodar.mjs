@@ -1,0 +1,260 @@
+// ==========================================================
+// Testes do Controle Financeiro — roda tudo num Chrome sem janela.
+//   node testes/rodar.mjs            → todos os cenários
+//   node testes/rodar.mjs metas ir   → só os cenários com esses nomes
+// Prints das telas ficam em testes/prints/.
+// ==========================================================
+import { iniciar, confere, contem, resultado } from "./ferramentas.mjs";
+
+const CENARIOS = {
+  // ------------------------------------------------------------------
+  async fechamento(t) {
+    await t.entrarDoZero();
+    await t.exemplos();
+    await t.ir("#/fechamento?c=2026-12");
+    const totais = await t.ev(`Object.fromEntries([...document.querySelectorAll('.pcard')].map(c=>[c.querySelector('.pcard__head b').textContent, c.querySelector('.pcard__total').textContent]))`);
+    confere("Bruno paga R$ 870,67 (casa ÷3 + carrinho ÷2 + pizza ÷2 + streaming − crédito)", totais.Bruno, "R$ 870,67");
+    confere("Carla paga só a parte da casa: R$ 680,00", totais.Carla, "R$ 680,00");
+    confere("Dora paga só a luz: R$ 300,00", totais.Dora, "R$ 300,00");
+    confere("Outros somam R$ 2.030,00", totais.Outros, "R$ 2.030,00");
+    confere("Soma das pessoas = total do mês", await t.ev(`(()=>{const R=resumo('2026-12'); return Math.abs(R.lista.reduce((s,r)=>s+r.total,0)-R.total)<0.02;})()`), true);
+    confere("Total da casa R$ 2.340,00", await t.ev(`[...document.querySelectorAll('tfoot td')].map(td=>td.innerText).find(x=>/2\\.340/.test(x))||''`), contem("2.340,00"));
+    await t.shot("fechamento");
+    await t.ir("#/fechamento?c=2027-01");
+    confere("Janeiro: parcelas e fixas continuam (Bruno R$ 540,00)", await t.ev(`[...document.querySelectorAll('.pcard')].find(c=>/Bruno/.test(c.innerText)).querySelector('.pcard__total').textContent`), "R$ 540,00");
+  },
+
+  // ------------------------------------------------------------------
+  async ano(t) {
+    await t.entrarDoZero();
+    await t.exemplos({ fechamento: false, ano: true });
+    const somaTipo = (tipo) => t.ev(`(()=>{const ids=new Set(Store.dados.linhas.filter(l=>l.tipo==='${tipo}').map(l=>l.id)); return Math.round(Store.dados.valores.filter(v=>ids.has(v.linhaId)&&v.mes.startsWith('2026')).reduce((s,v)=>s+v.valor,0)*100)/100;})()`);
+    const ler = (k) => t.ev(`(document.querySelector('[data-t="${k}"]')||{}).textContent`);
+    const brl = (v) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const R = await somaTipo("receita"), F = await somaTipo("fixa"), V = await somaTipo("variavel");
+    confere("Total de receitas confere com os valores", await ler("s:receita:ano"), brl(R));
+    confere("Total de fixas confere", await ler("s:fixa:ano"), brl(F));
+    confere("Total de variáveis confere", await ler("s:variavel:ano"), brl(V));
+    confere("Balanço = receitas − fixas − variáveis", await ler("b:ano"), brl(Math.round((R - F - V) * 100) / 100));
+    confere("Acumulado de dezembro = balanço do ano", await ler("a:11"), await ler("b:ano"));
+    // digitar numa célula
+    await t.ev(`(()=>{const id=Store.dados.linhas.find(l=>l.nome==='Dentista').id; const i=document.querySelector('.cel[data-l="'+id+'"][data-m="2026-03"]'); i.value='200'; i.dispatchEvent(new Event('change'));})()`);
+    await new Promise((r) => setTimeout(r, 500));
+    confere("Digitar Dentista em março muda o total de fixas de março (+200)", await ler("s:fixa:2"), brl(900 + 120 + 30 + 240 + 540 + 400 + 200));
+    // colar do Excel
+    await t.ev(`(()=>{const id=Store.dados.linhas.find(l=>l.nome==='Digio - Bruno').id; const i=document.querySelector('.cel[data-l="'+id+'"][data-m="2026-01"]'); const dt=new DataTransfer(); const T=String.fromCharCode(9), N=String.fromCharCode(10); dt.setData('text','R$ 10,00'+T+'20,00'+N+'30,00'+T+'40,00'+N); i.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));})()`);
+    await new Promise((r) => setTimeout(r, 800));
+    confere("Colar 2×2 do Excel preenche 4 células", await t.ev(`['Digio - Bruno','C6 Bank - Bruno'].map(n=>Store.dados.linhas.find(l=>l.nome===n).id).flatMap(id=>['2026-01','2026-02'].map(m=>(Store.get('valores',id+'_'+m)||{}).valor)).join(',')`), "10,20,30,40");
+    // receita que se repete
+    const sal = await t.ev(`Store.dados.linhas.find(l=>l.nome==='Salário').id`);
+    await t.clicar(`[data-action=editar-linha][data-id="${sal}"]`, 300);
+    await t.ev(`(()=>{const f=document.querySelector('#formLinha'); f.valorFixo.value='3500'; f.fixoDesde.value='2026-12'; f.requestSubmit();})()`);
+    await new Promise((r) => setTimeout(r, 800));
+    confere("Salário fixo aparece em dezembro (vazio) em itálico", await t.ev(`(()=>{const i=document.querySelector('.cel[data-l="${sal}"][data-m="2026-12"]'); return i.value+'|'+i.classList.contains('cel--fixo');})()`), "3.500,00|true");
+    // copiar mês
+    await t.ir("#/ano?a=2027", 500);
+    await t.clicar(`[data-action=copiar-mes][data-i="0"]`, 300);
+    confere("Copiar dezembro para janeiro oferece células vazias", await t.texto("#confirmText"), contem("células vazias de janeiro"));
+    await t.clicar("#confirmOk", 800);
+    confere("Janeiro/27 recebeu o aluguel de dezembro", await t.ev(`(()=>{const id=Store.dados.linhas.find(l=>l.nome==='Aluguel').id; return (Store.get('valores',id+'_2027-01')||{}).valor;})()`), 900);
+    confere("Gráfico do acumulado aparece", await t.ev(`!!document.querySelector('#graficoAcum .chart--linha')`), true);
+    await t.shot("ano");
+    // celular: um mês por vez
+    await t.tela(390, 844, true);
+    await t.ir("#/ano?a=2026&celular=1", 800);
+    confere("No celular, Ano mostra um mês por vez (sem a tabela larga)", await t.ev(`!!document.querySelector('.mes-nav') && !document.querySelector('table.planilha')`), true);
+    await t.shot("ano-celular");
+  },
+
+  // ------------------------------------------------------------------
+  async cartoes(t) {
+    await t.entrarDoZero();
+    await t.exemplos({ ano: true });
+    confere("Exemplo do ano cria 9 cartões", await t.ev(`Store.dados.cartoes.length`), 9);
+    const nub = await t.ev(`Store.dados.cartoes.find(k=>k.nome==='Nubank').id`);
+    await t.ir("#/fechamento?c=2026-12");
+    await t.clicar(".menu__add", 300);
+    await t.ev(`(()=>{const f=document.querySelector('#formLanc'); f.descricao.value='Farmácia Raia'; f.descricao.dispatchEvent(new Event('change')); f.valor.value='90,00'; f.cartaoId.value='${nub}'; f.data.value='2026-12-06'; f.data.dispatchEvent(new Event('change')); f.parcelas.value='3'; f.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    confere("Categoria adivinhada: Saúde", await t.ev(`document.querySelector('#formLanc').categoria.value`), "saude");
+    confere("Compra dia 06 no Nubank (fecha dia 5) vai para a fatura de janeiro", await t.ev(`document.querySelector('#formLanc').ciclo.value`), "2027-01");
+    await t.shot("form-gasto");
+    await t.ev(`document.querySelector('#formLanc').requestSubmit()`);
+    await new Promise((r) => setTimeout(r, 700));
+    await t.ir("#/ano?a=2027", 700);
+    confere("Linha do Nubank no Ano se preenche sozinha (jan, fev, mar)", await t.ev(`[...document.querySelectorAll('.pl-auto')].map(x=>x.textContent).filter(Boolean).join('|')`), "90,00|90,00|90,00");
+  },
+
+  // ------------------------------------------------------------------
+  async importarFatura(t) {
+    await t.entrarDoZero();
+    await t.exemplos({ ano: true });
+    const nub = await t.ev(`Store.dados.cartoes.find(k=>k.nome==='Nubank').id`);
+    const inter = await t.ev(`Store.dados.cartoes.find(k=>k.nome==='Inter').id`);
+    const abrir = async (kid, arq, total = "") => {
+      await t.ir("#/lancamentos?c=2026-12", 500);
+      await t.clicar("[data-action=importar-fatura]", 300);
+      await t.ev(`(()=>{const f=document.querySelector('#formImportar'); f.cartaoId.value='${kid}'; f.totalBanco.value='${total}';})()`);
+      await t.arquivo("#formImportar input[name=arquivo]", arq);
+    };
+    await abrir(nub, "fatura-nubank.csv", "350,00");
+    const linhas = await t.ev(`[...document.querySelectorAll('#importarPrevia tbody tr')].map(tr=>tr.children[2].innerText.trim())`);
+    confere("Nubank: 5 linhas (o 'Pagamento recebido' é ignorado)", linhas.length, 5);
+    confere("Parcela 2/5 reconhecida", linhas.some((l) => /Loja X\s*2\/5/.test(l)), true);
+    confere("Estorno vira crédito", linhas.some((l) => /Estorno.*crédito/.test(l)), true);
+    confere("Fatura sugerida: dezembro", await t.ev(`document.querySelector('#formImportar').ciclo.value`), "2026-12");
+    confere("Conferir com o banco: avisa a diferença", await t.texto("#importarConferir"), contem("Faltam R$ 5,74"));
+    await t.ev(`(()=>{const i=document.querySelector('#formImportar').totalBanco; i.value='344,26'; i.dispatchEvent(new Event('input'));})()`);
+    confere("Conferir com o banco: bate", await t.texto("#importarConferir"), contem("Bate com o banco"));
+    await t.shot("importar-fatura");
+    await t.ev(`document.querySelector('#formImportar').requestSubmit()`);
+    await new Promise((r) => setTimeout(r, 900));
+    await abrir(nub, "fatura-nubank.csv");
+    confere("Importar de novo: tudo marcado como já lançado", await t.texto("#importarPrevia .note"), contem("5 já estavam lançadas"));
+    await t.ev(`document.querySelector('#dlgImportar').close()`);
+    await abrir(inter, "fatura-inter.csv");
+    const li = await t.ev(`[...document.querySelectorAll('#importarPrevia tbody tr')].map(tr=>tr.innerText.replace(/\\s+/g,' '))`);
+    confere("Inter (Latin-1, ponto e vírgula): 3 linhas", li.length, 3);
+    confere("Inter: 'Parcela 3 de 10' e R$ 1.234,56", li.some((l) => /MAGAZINE 3\/10/.test(l) && /1\.234,56/.test(l)), true);
+  },
+
+  // ------------------------------------------------------------------
+  async inicio(t) {
+    await t.entrarDoZero();
+    await t.exemplos({ ano: true });
+    await t.ir("#/inicio?c=2026-12");
+    await t.clicar("[data-action=limites]", 300);
+    await t.ev(`(()=>{const f=document.querySelector('#formLimites'); f.lim_mercado.value='700'; f.lim_alimentacao.value='1000'; f.requestSubmit();})()`);
+    await new Promise((r) => setTimeout(r, 700));
+    confere("Limite do mercado estourado aparece nos avisos", await t.texto(".avisos"), contem("passou do limite"));
+    confere("Lembrete de backup aparece (nunca fez backup)", await t.texto(".avisos"), contem("ainda não fez nenhum backup"));
+    confere("Resumo das parcelas a vencer no Início", await t.texto(".hero__divida"), contem("Parcelas a vencer"));
+    await t.shot("inicio");
+    await t.clicar(".avisos [data-action=exportar-json]", 300);
+    await t.ir("#/inicio?c=2026-12&r=1", 500);
+    confere("Depois do backup o lembrete some", await t.texto(".avisos"), (v) => !/backup/.test(v));
+    await t.clicar("[data-action=cobrar-todos]", 300);
+    confere("Cobrar todos abre a fila", await t.texto("#filaCorpo"), contem("1 de "));
+    await t.clicar("[data-fila=pular]", 200);
+    confere("Pular vai para a próxima pessoa", await t.texto("#filaCorpo .muted"), contem("2 de "));
+    await t.ev(`document.querySelector('#dlgFila').close()`);
+    await t.ir("#/historico?c=2026-12", 700);
+    confere("Histórico mostra quanto ainda devo em parcelas", await t.texto(".profile"), contem("Total parcelado a vencer"));
+  },
+
+  // ------------------------------------------------------------------
+  async previsao(t) {
+    await t.entrarDoZero();
+    // finge que hoje é 20/12/2026
+    await t.ev(`(()=>{ const D0=Date, T=D0.parse('2026-12-20T12:00:00'); window.Date = class extends D0 { constructor(...a){ super(...(a.length?a:[T])); } static now(){ return T; } }; })()`);
+    await t.exemplos({ ano: true });
+    await t.ev(`(async()=>{ await Store.salvar('lancamentos',{descricao:'Mercado',valor:400,data:'2026-12-10',ciclo:'2026-12',categoria:'mercado',participantes:Store.dados.pessoas.find(p=>p.voce).id,parcelas:1,parcelaInicial:1}); })()`);
+    await t.ir("#/inicio?c=2026-12&x=1", 700);
+    confere("Previsão: R$ 20/dia, mais ~R$ 220 até o fim do mês", await t.texto(".hero__previsao"), (v) => /R\$ 20,00\/dia/.test(v) && /R\$ 220,00/.test(v));
+  },
+
+  // ------------------------------------------------------------------
+  async link(t) {
+    await t.entrarDoZero();
+    await t.exemplos();
+    const br = await t.ev(`Store.dados.pessoas.find(p=>p.nome==='Bruno').id`);
+    await t.ir(`#/pessoa/${br}?c=2026-12`);
+    await t.clicar("[data-action=link-pessoa]", 1200);
+    confere("Avisa que pelo Live Server o link só abre neste computador", await t.texto("#linkPessoaCorpo"), contem("publique o site"));
+    const url = await t.ev(`document.querySelector('#linkPessoaUrl').value`);
+    await t.abrir(url, 1800);
+    confere("Página do extrato: falta pagar R$ 870,67", await t.texto(".extrato__resumo"), contem("R$ 870,67"));
+    confere("Mostra dezembro e o próximo mês", await t.ev(`[...document.querySelectorAll('.extrato__mes h2')].map(h=>h.textContent).join(', ')`), "Dezembro de 2026, Janeiro de 2027");
+    await t.shot("extrato");
+  },
+
+  // ------------------------------------------------------------------
+  async metas(t) {
+    await t.entrarDoZero();
+    await t.exemplos();
+    await t.ir("#/inicio?c=2026-12");
+    await t.clicar("[data-action=nova-meta]", 300);
+    await t.ev(`(()=>{const f=document.querySelector('#formMeta'); f.nome.value='Reserva'; f.alvo.value='10.000,00'; f.inicial.value='1.000'; f.prazo.value='2027-11'; f.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    confere("Calcula quanto guardar por mês (R$ 750,00)", await t.texto("#metaResumo"), contem("R$ 750,00 por mês"));
+    await t.ev(`document.querySelector('#formMeta').requestSubmit()`);
+    await new Promise((r) => setTimeout(r, 700));
+    await t.clicar("[data-action=guardar-meta]", 300);
+    confere("Sugere guardar R$ 750,00", await t.ev(`document.querySelector('#formAporte').valor.value`), "750,00");
+    await t.ev(`(()=>{const f=document.querySelector('#formAporte'); f.valor.value='500'; f.requestSubmit();})()`);
+    await new Promise((r) => setTimeout(r, 700));
+    confere("Depois de guardar R$ 500: R$ 1.500 de R$ 10.000 e nova meta mensal R$ 708,33", await t.texto(".meta"), (v) => /1\.500,00/.test(v) && /708,33/.test(v));
+    await t.ir("#/metas", 500);
+    await t.shot("metas");
+  },
+
+  // ------------------------------------------------------------------
+  async ir(t) {
+    await t.entrarDoZero();
+    await t.exemplos();
+    await t.ev(`ano=2026`);
+    await t.ir("#/ir?a=2026", 700);
+    const kpis = await t.ev(`[...document.querySelectorAll('.kpi b')].map(b=>b.textContent)`);
+    confere("Saúde marcada: só a consulta (R$ 250,00)", kpis[0], "R$ 250,00");
+    confere("Educação: faculdade (R$ 400,00)", kpis[1], "R$ 400,00");
+    confere("Academia e farmácia vêm desmarcadas", await t.ev(`[...document.querySelectorAll('tbody tr.is-off')].map(t=>t.children[2].innerText.split(' ')[0]).sort().join(',')`), "Academia,Farmácia");
+    await t.shot("relatorio-ir");
+  },
+
+  // ------------------------------------------------------------------
+  async importarPlanilha(t) {
+    await t.entrarDoZero();
+    await t.exemplos({ fechamento: true });
+    await t.ir("#/ano?a=2025", 500);
+    await t.clicar("[data-action=importar-ano]", 300);
+    await t.arquivo("#formImportarAno input[name=arquivo]", "planilha-controle.xlsx", 1500);
+    confere("Escolhe sozinho a aba com os meses", await t.ev(`document.querySelector('#formImportarAno').aba.selectedOptions[0].text`), "Controle 2025");
+    confere("Acha 6 linhas e ignora TOTAL/BALANÇO/ACUMULADO", await t.ev(`document.querySelectorAll('#importarAnoPrevia tbody tr').length`), 6);
+    confere("Reconhece as seções", await t.ev(`[...document.querySelectorAll('#importarAnoPrevia tbody tr')].map(t=>t.querySelector('select').value).join(',')`), "receita,receita,fixa,fixa,variavel,variavel");
+    await t.shot("importar-planilha");
+    await t.ev(`document.querySelector('#formImportarAno').requestSubmit()`);
+    await new Promise((r) => setTimeout(r, 1200));
+    const ler = (k) => t.ev(`(document.querySelector('[data-t="${k}"]')||{}).textContent`);
+    confere("Receitas 2025 = R$ 34.200,00", await ler("s:receita:ano"), "34.200,00");
+    confere("Fixas 2025 = R$ 10.800,00", await ler("s:fixa:ano"), "10.800,00");
+    confere("Balanço de janeiro = R$ 2.029,50", await ler("b:0"), "2.029,50");
+  },
+
+  // ------------------------------------------------------------------
+  async ajustes(t) {
+    await t.abrir("");
+    await t.ev(`localStorage.clear(); sessionStorage.clear(); location.reload()`);
+    await new Promise((r) => setTimeout(r, 1500));
+    await t.ev(`(()=>{ const f=document.querySelector('#authForm'); f.senha.value='1234'; f.confirma.value='1234'; f.lembrar.checked=true; f.requestSubmit(); })()`);
+    await new Promise((r) => setTimeout(r, 2200));
+    await t.ev(`sessionStorage.clear(); location.reload()`);
+    await new Promise((r) => setTimeout(r, 2000));
+    confere("Lembrar neste aparelho: abre sem pedir senha", await t.ev(`!document.body.classList.contains('is-locked')`), true);
+    await t.exemplos();
+    await t.ir("#/ajustes", 500);
+    await t.clicar("[data-action=tema][data-tema=claro]", 300);
+    const claro = await t.ev(`getComputedStyle(document.body).backgroundColor`);
+    await t.clicar("[data-action=tema][data-tema=escuro]", 300);
+    const escuro = await t.ev(`getComputedStyle(document.body).backgroundColor`);
+    confere("Tema claro e escuro trocam o fundo", claro !== escuro, true);
+    await t.clicar("[data-action=privado]", 300);
+    confere("👁 esconde os valores", await t.ev(`document.body.classList.contains('is-privado')`), true);
+  },
+};
+
+// ---------- execução ----------
+const escolhidos = process.argv.slice(2);
+const lista = Object.keys(CENARIOS).filter((n) => !escolhidos.length || escolhidos.some((e) => n.toLowerCase().includes(e.toLowerCase())));
+for (const nome of lista) {
+  console.log(`\n▶ ${nome}`);
+  const t = await iniciar();
+  try {
+    await CENARIOS[nome](t);
+    confere(`${nome}: nenhum erro no navegador`, t.erros.length ? t.erros.join(" | ") : "nenhum", "nenhum");
+  } catch (e) {
+    confere(`${nome}: terminou sem travar`, e.message, "ok");
+  } finally {
+    await t.fechar();
+  }
+}
+console.log(`\n${resultado.falhas.length ? "✗" : "✓"} ${resultado.ok} conferências ok, ${resultado.falhas.length} falharam.`);
+if (resultado.falhas.length) { resultado.falhas.forEach((f) => console.log("   - " + f)); process.exit(1); }
+process.exit(0);

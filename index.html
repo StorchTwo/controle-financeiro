@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icones/icone.svg" />
+  <link rel="apple-touch-icon" href="icones/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Finanças" />
+  <title>Controle Financeiro — Fechamento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=5" />
+  <link rel="stylesheet" href="css/financas.css?v=5" />
+</head>
+<body class="is-locked">
+  <!-- Tela de login -->
+  <div class="auth" id="auth">
+    <div class="auth__card">
+      <div class="brand auth__brand">
+        <img class="brand__logo" src="icones/icone.svg" alt="" width="40" height="40" />
+        <div><b>Controle Financeiro</b><small>Fechamento da fatura e divisão de contas</small></div>
+      </div>
+      <div id="authPainel">
+        <h1 id="authTitle">Entrar</h1>
+        <p class="muted" id="authSub"></p>
+        <form id="authForm" class="stack" novalidate></form>
+      </div>
+      <form id="authCfg" class="stack" hidden novalidate>
+        <h1>Conexão</h1>
+        <p class="muted">Escolha onde os dados ficam salvos.</p>
+        <div class="seg" role="group" aria-label="Modo de armazenamento">
+          <button type="button" data-auth-modo="local">Neste navegador</button>
+          <button type="button" data-auth-modo="sheets">Planilha Google</button>
+        </div>
+        <label class="f" id="authCfgUrl"><span>URL do App da Web (termina em /exec)</span>
+          <input name="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" /></label>
+        <p class="hint" id="authCfgLocal" hidden>Os dados ficam só neste navegador, protegidos por uma senha local. Faça backups em Ajustes.</p>
+        <div class="row-btns">
+          <button type="button" class="btn btn--ghost" id="authCfgVoltar">Voltar</button>
+          <button type="submit" class="btn btn--primary">Salvar</button>
+        </div>
+      </form>
+      <p class="auth__msg" id="authMsg" role="alert"></p>
+      <p class="auth__foot"><span id="authModo"></span> · <button type="button" class="link" id="authCfgBtn">alterar conexão</button></p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="brand__logo" src="icones/icone.svg" alt="" width="40" height="40" />
+        <div><b>Controle Financeiro</b><small>Fechamento e divisão</small></div>
+      </div>
+      <nav class="menu" aria-label="Navegação principal">
+        <a href="#/inicio" data-route="inicio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+          <span>Início</span>
+        </a>
+        <a href="#/fechamento" data-route="fechamento">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>
+          <span>Fechamento</span>
+        </a>
+        <button type="button" class="menu__add" data-action="novo-lancamento" aria-label="Novo lançamento">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Novo gasto</span>
+        </button>
+        <a href="#/ano" data-route="ano">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 13h2M14 13h2M8 17h2M14 17h2"/></svg>
+          <span>Ano</span>
+        </a>
+        <a href="#/ajustes" data-route="ajustes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+          <span>Ajustes</span>
+        </a>
+      </nav>
+      <div class="side-foot">
+        <div class="sync" id="syncStatus"><span class="sync__dot"></span><span class="sync__text">Neste navegador</span></div>
+        <div class="me">
+          <span class="avatar" id="meAvatar">R$</span>
+          <div class="me__info"><b id="meNome">Minhas finanças</b><small id="meCiclo"></small></div>
+          <button type="button" class="icon-btn" data-action="sair" aria-label="Sair" title="Sair">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="topbar__eyebrow" id="pageEyebrow"></p>
+          <h1 id="pageTitle">Fechamento</h1>
+        </div>
+        <div class="topbar__actions" id="pageActions"></div>
+      </header>
+      <div id="view" class="view" tabindex="-1"></div>
+    </main>
+  </div>
+
+  <!-- Modal: lançamento -->
+  <dialog class="modal" id="dlgLanc" aria-labelledby="dlgLancTitle">
+    <form method="dialog" class="modal__box" id="formLanc" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgLancTitle">Novo gasto</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body grid-form">
+        <input type="hidden" name="id" />
+        <label class="f f--full"><span>O que foi? *</span><input name="descricao" list="listaDescricoes" required autocomplete="off" placeholder="Ex.: Mercado, Pneu, Faculdade" /></label>
+        <label class="f"><span id="lblValor">Valor (R$) *</span><input name="valor" inputmode="decimal" required autocomplete="off" placeholder="0,00" class="input-valor" /></label>
+        <label class="f"><span>Em quantas vezes?</span>
+          <select name="parcelas" id="selParcelas"></select></label>
+        <label class="f"><span>Pagou com</span><select name="cartaoId" id="selCartao"></select></label>
+        <label class="f"><span>Data da compra</span><input type="date" name="data" /></label>
+        <div class="f f--full">
+          <span>Quem paga? <small class="muted">(divide em partes iguais)</small></span>
+          <div class="pessoas-pick" id="lancPessoas" role="group" aria-label="Quem paga"></div>
+          <div class="row-btns atalhos">
+            <button type="button" class="btn btn--ghost btn--sm" data-pick="eu">Só eu</button>
+            <button type="button" class="btn btn--ghost btn--sm" data-pick="casa">Moradores da casa</button>
+          </div>
+        </div>
+        <p class="note f--full" id="lancResumo"></p>
+        <details class="mais f--full" id="lancMais">
+          <summary>Mais opções <small class="muted" id="lancMaisResumo"></small></summary>
+          <div class="grid-form">
+            <label class="f"><span>Categoria</span><select name="categoria" class="sel-categoria"></select></label>
+            <label class="f"><span>Entra na fatura de</span><select name="ciclo"></select></label>
+            <label class="f f--full check"><input type="checkbox" name="casa" /><span><b>Conta da casa</b> — aparece no quadro "Contas da casa" (aluguel, luz, mercado…)</span></label>
+            <label class="f"><span>Compra antiga? Já paguei</span>
+              <span class="com-sufixo"><input type="number" name="pagas" min="0" max="71" step="1" inputmode="numeric" value="0" /><small>parcelas</small></span></label>
+            <label class="f check check--credito"><input type="checkbox" name="credito" /><span><b>É crédito / desconto</b> (abate do total)</span></label>
+            <label class="f f--full"><span>Observação</span><input name="obs" maxlength="200" /></label>
+          </div>
+        </details>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-action="excluir-lanc" id="btnExcluirLanc" hidden>Excluir</button>
+        <span class="grow"></span>
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: despesa fixa -->
+  <dialog class="modal" id="dlgFixa" aria-labelledby="dlgFixaTitle">
+    <form method="dialog" class="modal__box" id="formFixa" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgFixaTitle">Nova despesa fixa</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body grid-form">
+        <input type="hidden" name="id" />
+        <p class="hint f--full">Entra sozinha em todo fechamento (assinaturas, aluguel, internet…). Se o valor mudar, edite aqui e ele vale a partir de agora.</p>
+        <label class="f f--full"><span>Descrição *</span><input name="descricao" required autocomplete="off" placeholder="Ex.: Netflix, Aluguel" /></label>
+        <label class="f"><span>Valor mensal (R$) *</span><input name="valor" inputmode="decimal" required autocomplete="off" placeholder="0,00" class="input-valor" /></label>
+        <label class="f"><span>Categoria</span><select name="categoria" class="sel-categoria"></select></label>
+        <div class="f f--full">
+          <span>Quem paga?</span>
+          <div class="pessoas-pick" id="fixaPessoas" role="group" aria-label="Quem paga"></div>
+        </div>
+        <label class="f"><span>Cobrada no</span><select name="cartaoId" class="sel-cartao"></select></label>
+        <label class="f check"><input type="checkbox" name="casa" /><span><b>Conta da casa</b></span></label>
+        <label class="f"><span>A partir do fechamento</span><select name="inicio"></select></label>
+        <label class="f"><span>Até (opcional)</span><select name="fim"></select></label>
+        <label class="f"><span>Situação</span><select name="ativo"><option value="true">Ativa</option><option value="false">Cancelada</option></select></label>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-action="excluir-fixa" id="btnExcluirFixa" hidden>Excluir</button>
+        <span class="grow"></span>
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: pessoa -->
+  <dialog class="modal modal--sm" id="dlgPessoa" aria-labelledby="dlgPessoaTitle">
+    <form method="dialog" class="modal__box" id="formPessoa" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgPessoaTitle">Nova pessoa</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <input type="hidden" name="id" />
+        <label class="f"><span>Nome *</span><input name="nome" required autocomplete="off" /></label>
+        <label class="f"><span>WhatsApp</span><input name="telefone" inputmode="tel" placeholder="(00) 00000-0000" /></label>
+        <label class="f"><span>No fechamento aparece</span>
+          <select name="grupo"><option value="casa">Em uma coluna própria</option><option value="outros">Junto em "Outros"</option></select></label>
+        <label class="f check"><input type="checkbox" name="morador" /><span><b>Divide as contas da casa</b></span></label>
+        <label class="f check"><input type="checkbox" name="voce" /><span><b>Sou eu</b> — dono do cartão (não recebe cobrança)</span></label>
+        <div class="f"><span>Cor</span><div class="cores" id="pessoaCores"></div></div>
+        <label class="f"><span>Situação</span><select name="ativo"><option value="true">Ativa</option><option value="false">Inativa (some das listas)</option></select></label>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: pagamento recebido -->
+  <dialog class="modal modal--sm" id="dlgPag" aria-labelledby="dlgPagTitle">
+    <form method="dialog" class="modal__box" id="formPag" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgPagTitle">Registrar pagamento</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <input type="hidden" name="pessoaId" /><input type="hidden" name="ciclo" />
+        <p class="muted" id="pagInfo"></p>
+        <label class="f"><span>Valor recebido (R$)</span><input name="valor" inputmode="decimal" class="input-valor" autocomplete="off" /></label>
+        <label class="f"><span>Data</span><input type="date" name="data" /></label>
+        <label class="f"><span>Observação</span><input name="obs" maxlength="120" placeholder="Pix, dinheiro…" /></label>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: cartão -->
+  <dialog class="modal modal--sm" id="dlgCartao" aria-labelledby="dlgCartaoTitle">
+    <form method="dialog" class="modal__box" id="formCartao" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgCartaoTitle">Novo cartão</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body grid-form">
+        <input type="hidden" name="id" />
+        <label class="f f--full"><span>Nome do cartão *</span><input name="nome" required autocomplete="off" placeholder="Ex.: Nubank, Bradesco" /></label>
+        <label class="f f--full"><span>Titular (se não for seu)</span><input name="titular" autocomplete="off" placeholder="Ex.: Bruno, Carla" /></label>
+        <label class="f"><span>Dia que a fatura fecha</span><input type="number" name="fechamento" min="1" max="31" inputmode="numeric" required /></label>
+        <label class="f"><span>Dia que vence</span><input type="number" name="vencimento" min="1" max="31" inputmode="numeric" required /></label>
+        <p class="hint f--full">Compras até o dia do fechamento entram na fatura do mês; depois disso, na do mês seguinte. A linha deste cartão no <b>Ano</b> é preenchida sozinha.</p>
+        <label class="f"><span>Cor</span><input type="color" name="cor" value="#1d4ed8" class="input-cor" /></label>
+        <label class="f"><span>Situação</span><select name="ativo"><option value="true">Ativo</option><option value="false">Cancelado</option></select></label>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" id="btnExcluirCartao" hidden>Excluir</button>
+        <span class="grow"></span>
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: link de consulta da pessoa -->
+  <dialog class="modal modal--sm" id="dlgLinkPessoa" aria-labelledby="dlgLinkPessoaTitle">
+    <div class="modal__box">
+      <header class="modal__head">
+        <h2 id="dlgLinkPessoaTitle">Link de consulta</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack" id="linkPessoaCorpo"></div>
+    </div>
+  </dialog>
+
+  <!-- Modal: limites por categoria -->
+  <dialog class="modal" id="dlgLimites" aria-labelledby="dlgLimitesTitle">
+    <form method="dialog" class="modal__box" id="formLimites" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgLimitesTitle">Limite de gasto por categoria</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <p class="hint">Quanto você quer gastar no máximo por mês em cada categoria (total do mês, somando todos os cartões). Deixe em branco as que não quer acompanhar.</p>
+        <div class="grid-form" id="limitesCampos"></div>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar limites</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: cobrar todos (fila do WhatsApp) -->
+  <dialog class="modal modal--sm" id="dlgFila" aria-labelledby="dlgFilaTitle">
+    <div class="modal__box">
+      <header class="modal__head">
+        <h2 id="dlgFilaTitle">Cobrar todos</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack" id="filaCorpo"></div>
+    </div>
+  </dialog>
+
+  <!-- Modal: importar fatura (CSV do banco) -->
+  <dialog class="modal modal--lg" id="dlgImportar" aria-labelledby="dlgImportarTitle">
+    <form method="dialog" class="modal__box" id="formImportar" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgImportarTitle">Importar fatura</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <div class="grid-form">
+          <label class="f"><span>Cartão</span><select name="cartaoId" class="sel-cartao"></select></label>
+          <label class="f"><span>Fatura de</span><select name="ciclo"></select></label>
+          <label class="f"><span>Arquivo da fatura (.csv do app do banco)</span><input type="file" name="arquivo" accept=".csv,.txt,text/csv" /></label>
+          <label class="f"><span>Total da fatura no app do banco <small class="muted">(opcional, para conferir)</small></span><input name="totalBanco" inputmode="decimal" class="input-valor" autocomplete="off" placeholder="0,00" /></label>
+          <p class="note f--full" id="importarConferir" hidden></p>
+        </div>
+        <p class="hint" id="importarDica">No app do banco, exporte a fatura em CSV (Nubank: Fatura → Exportar; Inter: Fatura → Baixar CSV). O sistema reconhece data, descrição, valor e parcelas ("2/5"). Categoria e quem paga vêm de compras parecidas que você já lançou.</p>
+        <div id="importarPrevia"></div>
+      </div>
+      <footer class="modal__foot">
+        <span class="muted" id="importarTotal"></span>
+        <span class="grow"></span>
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary" id="btnImportar" disabled>Importar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: linha do controle anual -->
+  <dialog class="modal modal--sm" id="dlgLinha" aria-labelledby="dlgLinhaTitle">
+    <form method="dialog" class="modal__box" id="formLinha" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgLinhaTitle">Nova linha</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <input type="hidden" name="id" />
+        <label class="f"><span>Seção</span>
+          <select name="tipo">
+            <option value="receita">Entrada: receitas</option>
+            <option value="fixa">Saída: despesas fixas</option>
+            <option value="variavel">Saída: despesas variáveis (cartões)</option>
+          </select></label>
+        <label class="f"><span>Nome *</span><input name="nome" required autocomplete="off" placeholder="Ex.: Salário, Aluguel, Nubank" /></label>
+        <label class="f"><span>Detalhe (opcional)</span><input name="detalhe" autocomplete="off" placeholder="Ex.: fecha 05 · vence 12" /></label>
+        <label class="f"><span>De onde vem o valor</span><select name="origem" id="linhaOrigem"></select></label>
+        <p class="hint" id="linhaOrigemHint">Manual: você digita o valor de cada mês na tabela.</p>
+        <div class="grid-form" id="linhaFixo">
+          <label class="f"><span>Repete todo mês (R$)</span><input name="valorFixo" inputmode="decimal" class="input-valor" autocomplete="off" placeholder="Ex.: salário" /></label>
+          <label class="f"><span>A partir de</span><select name="fixoDesde"></select></label>
+          <p class="hint f--full">Preenche sozinho os meses vazios. Se num mês o valor for diferente, é só digitar por cima. Mudou o valor? Os meses anteriores continuam com o antigo.</p>
+        </div>
+        <div class="row-btns">
+          <label class="f"><span>Cor</span><input type="color" name="cor" value="#1d4ed8" class="input-cor" /></label>
+          <label class="f check"><input type="checkbox" name="semCor" /><span>Sem cor</span></label>
+        </div>
+        <label class="f"><span>Situação</span><select name="ativo"><option value="true">Ativa</option><option value="false">Oculta</option></select></label>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" id="btnExcluirLinha" hidden>Excluir</button>
+        <span class="grow"></span>
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: meta de economia -->
+  <dialog class="modal modal--sm" id="dlgMeta" aria-labelledby="dlgMetaTitle">
+    <form method="dialog" class="modal__box" id="formMeta" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgMetaTitle">Nova meta</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body grid-form">
+        <input type="hidden" name="id" />
+        <label class="f f--full"><span>Para quê? *</span><input name="nome" required autocomplete="off" placeholder="Ex.: Reserva de emergência, Viagem" /></label>
+        <label class="f"><span>Quanto quer juntar (R$) *</span><input name="alvo" inputmode="decimal" class="input-valor" autocomplete="off" /></label>
+        <label class="f"><span>Até quando</span><select name="prazo"></select></label>
+        <label class="f"><span>Já tenho guardado (R$)</span><input name="inicial" inputmode="decimal" class="input-valor" autocomplete="off" placeholder="0,00" /></label>
+        <label class="f"><span>Cor</span><input type="color" name="cor" value="#15803d" class="input-cor" /></label>
+        <label class="f"><span>Situação</span><select name="ativo"><option value="true">Ativa</option><option value="false">Arquivada</option></select></label>
+        <p class="note f--full" id="metaResumo" hidden></p>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" id="btnExcluirMeta" hidden>Excluir</button>
+        <span class="grow"></span>
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: guardar dinheiro numa meta -->
+  <dialog class="modal modal--sm" id="dlgAporte" aria-labelledby="dlgAporteTitle">
+    <form method="dialog" class="modal__box" id="formAporte" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgAporteTitle">Guardar dinheiro</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <input type="hidden" name="metaId" />
+        <p class="muted" id="aporteInfo"></p>
+        <label class="f"><span>Valor (R$)</span><input name="valor" inputmode="decimal" class="input-valor" autocomplete="off" /></label>
+        <label class="f"><span>Mês</span><select name="mes"></select></label>
+        <label class="f check"><input type="checkbox" name="retirada" /><span><b>É uma retirada</b> (tirei dinheiro da meta)</span></label>
+        <label class="f"><span>Observação</span><input name="obs" maxlength="120" placeholder="Ex.: poupança, CDB, caixinha" /></label>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Guardar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: importar planilha Excel para o Ano -->
+  <dialog class="modal modal--lg" id="dlgImportarAno" aria-labelledby="dlgImportarAnoTitle">
+    <form method="dialog" class="modal__box" id="formImportarAno" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgImportarAnoTitle">Importar planilha (Excel)</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <div class="grid-form">
+          <label class="f"><span>Arquivo (.xlsx ou .csv)</span><input type="file" name="arquivo" accept=".xlsx,.csv,.txt" /></label>
+          <label class="f"><span>Colocar no ano</span><select name="ano"></select></label>
+          <label class="f" id="importarAnoAbaCampo" hidden><span>Aba da planilha</span><select name="aba"></select></label>
+          <label class="f check"><input type="checkbox" name="substituir" /><span>Substituir valores que já estão digitados</span></label>
+        </div>
+        <p class="hint">Funciona com planilhas no formato "uma linha por item e uma coluna por mês" (Janeiro, Fevereiro…), como a sua Planilha de Controle. O sistema reconhece as seções de <b>receitas</b>, <b>despesas fixas</b> e <b>variáveis</b>, e ignora as linhas de total, balanço e acumulado.</p>
+        <div id="importarAnoPrevia"></div>
+      </div>
+      <footer class="modal__foot">
+        <span class="muted" id="importarAnoTotal"></span>
+        <span class="grow"></span>
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary" id="btnImportarAno" disabled>Importar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: confirmação -->
+  <dialog class="modal modal--sm" id="dlgConfirm">
+    <form method="dialog" class="modal__box">
+      <div class="modal__body">
+        <h2 id="confirmTitle">Tem certeza?</h2>
+        <p id="confirmText" class="muted"></p>
+      </div>
+      <footer class="modal__foot">
+        <button value="cancel" class="btn btn--ghost">Cancelar</button>
+        <button value="ok" class="btn btn--danger" id="confirmOk">Excluir</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: trocar senha -->
+  <dialog class="modal modal--sm" id="dlgSenha" aria-labelledby="dlgSenhaTitle">
+    <form method="dialog" class="modal__box" id="formSenha" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgSenhaTitle">Trocar senha</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <label class="f"><span>Senha atual</span><input type="password" name="atual" autocomplete="current-password" required /></label>
+        <label class="f"><span>Nova senha (só números)</span><input type="password" name="nova" inputmode="numeric" maxlength="12" autocomplete="new-password" required /></label>
+        <label class="f"><span>Confirmar nova senha</span><input type="password" name="confirma" inputmode="numeric" maxlength="12" autocomplete="new-password" required /></label>
+        <p class="hint">De 6 a 12 números. Evite 123456 ou 111111.</p>
+        <p class="hint hint--error" id="senhaMsg" role="alert"></p>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar nova senha</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <datalist id="listaDescricoes"></datalist>
+  <datalist id="listaFormas">
+    <option value="Cartão de crédito"></option><option value="Sodexo / VR"></option><option value="Pix"></option>
+    <option value="Débito"></option><option value="Dinheiro"></option><option value="Boleto"></option>
+  </datalist>
+  <input type="file" id="arquivoBackup" accept=".json,application/json" hidden />
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="loading" id="loading" hidden><span class="spinner"></span></div>
+
+  <script src="js/store.js?v=5"></script>
+  <script src="js/planilha-xlsx.js?v=5"></script>
+  <!-- Sistema dividido por assunto (a ordem importa: 90-eventos.js por último) -->
+  <script src="js/app/00-base.js?v=5"></script>
+  <script src="js/app/01-login.js?v=5"></script>
+  <script src="js/app/02-rotas.js?v=5"></script>
+  <script src="js/app/10-fechamento.js?v=5"></script>
+  <script src="js/app/11-inicio.js?v=5"></script>
+  <script src="js/app/12-ano.js?v=5"></script>
+  <script src="js/app/14-ajustes.js?v=5"></script>
+  <script src="js/app/20-formularios.js?v=5"></script>
+  <script src="js/app/21-importar-fatura.js?v=5"></script>
+  <script src="js/app/22-importar-planilha.js?v=5"></script>
+  <script src="js/app/30-aparencia.js?v=5"></script>
+  <script src="js/app/31-link-consulta.js?v=5"></script>
+  <script src="js/app/32-limites-dividas.js?v=5"></script>
+  <script src="js/app/33-metas.js?v=5"></script>
+  <script src="js/app/34-relatorio-ir.js?v=5"></script>
+  <script src="js/app/40-dados.js?v=5"></script>
+  <script src="js/app/90-eventos.js?v=5"></script>
+</body>
+</html>

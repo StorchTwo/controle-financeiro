@@ -1,0 +1,271 @@
+# Controle Financeiro — Fechamento da fatura
+
+Sistema web que substitui a planilha "Fechamento de conta do dia 10". Você lança cada gasto **uma vez** e diz quem paga. O sistema monta o fechamento sozinho, com:
+
+- quanto cada pessoa deve;
+- as contas da casa divididas entre os moradores;
+- as parcelas que caem nos próximos meses;
+- as despesas fixas (assinaturas);
+- quem já pagou.
+
+Tem a mesma base do projeto *Controle de Peso*: HTML, CSS e JavaScript, com os dados no navegador ou numa **Planilha Google** via Apps Script. Também pode ser instalado no celular.
+
+## Estrutura
+
+```
+Minhas Financias/
+├── index.html              ← abre o sistema
+├── consulta.html           ← página do "link de consulta" que você manda para cada pessoa
+├── css/style.css           ← visual (o mesmo do Controle de Peso)
+├── css/financas.css        ← cartões, cores, gráficos, planilha do ano
+├── js/store.js             ← onde os dados são salvos (navegador ou planilha)
+├── js/planilha-xlsx.js     ← lê arquivos Excel (.xlsx) e CSV
+├── js/consulta.js          ← lógica da página de consulta
+├── js/app/                 ← telas e regras, um arquivo por assunto:
+│   ├── 00-base.js            utilidades, meses de fatura, cartões, cálculo do fechamento
+│   ├── 01-login.js           login e saída por inatividade
+│   ├── 02-rotas.js           navegação entre telas
+│   ├── 10-fechamento.js      Fechamento (por pessoa, lançamentos, pessoa, histórico)
+│   ├── 11-inicio.js          Início
+│   ├── 12-ano.js             Ano (planilha anual, gráficos, celular)
+│   ├── 14-ajustes.js         Ajustes, despesas fixas e cartões
+│   ├── 20-formularios.js     novo gasto, fixa, pessoa, pagamento, cobrança
+│   ├── 21-importar-fatura.js importar fatura do banco (CSV)
+│   ├── 22-importar-planilha.js importar planilha Excel para o Ano
+│   ├── 30-aparencia.js       tema claro/escuro
+│   ├── 31-link-consulta.js   link de consulta das pessoas
+│   ├── 32-limites-dividas.js limites por categoria e parcelas a vencer
+│   ├── 33-metas.js           metas de economia
+│   ├── 34-relatorio-ir.js    relatório do Imposto de Renda
+│   ├── 40-dados.js           backup, exportar, exemplos
+│   └── 90-eventos.js         liga os botões e inicia (sempre o último)
+├── apps-script/Codigo.gs   ← código que vai dentro da Planilha Google
+└── testes/                 ← testes automáticos (veja "Testes")
+```
+
+> Os arquivos de `js/app/` são carregados em ordem pelo `index.html` e compartilham as mesmas funções. Ao criar um arquivo novo, acrescente a linha `<script>` dele **antes** do `90-eventos.js`.
+
+## 1. Abrir no VS Code
+
+1. Clique com o botão direito em `index.html` e escolha **Open with Live Server**.
+2. Crie uma senha. Ela protege os dados **neste navegador**.
+3. Escolha uma das opções:
+   - **Ver com um exemplo:** cria pessoas e gastos fictícios (Bruno, Carla, Dora e os "Outros").
+   - **Começar do zero:** começa só com o seu nome.
+
+## 2. Conectar a Planilha Google (celular e computador com os mesmos dados)
+
+1. Crie uma planilha em branco em [sheets.google.com](https://sheets.google.com), por exemplo "Minhas Finanças".
+2. Abra **Extensões → Apps Script**, cole todo o `apps-script/Codigo.gs` e salve.
+3. Escolha a função **configurar** e clique em **▶ Executar**.
+   - Autorize: *Avançado → Acessar projeto → Permitir*.
+   - No **Registro de execução**, anote a **senha provisória**.
+4. Vá em **Implantar → Nova implantação → App da Web**.
+   - Executar como: **Eu**.
+   - Acesso: **Qualquer pessoa**.
+   - Copie a URL, que termina em `/exec`.
+5. No sistema, faça **Ajustes → Baixar backup**.
+6. Clique em **alterar conexão → Planilha Google**, cole a URL e entre com a senha provisória.
+7. Restaure o backup em **Ajustes → Restaurar backup**.
+8. Troque a senha em **Ajustes → Trocar senha**. Use de 6 a 12 números.
+
+Se quiser, cole a URL em `URL_PADRAO`, no começo de `js/store.js`. Assim todo aparelho já abre direto no login da planilha.
+
+- **Backup automático:** no Apps Script, execute `instalarBackup` uma vez. O sistema faz uma cópia toda segunda-feira e guarda as 8 mais recentes.
+- **Esqueceu a senha:** execute `redefinirSenha`.
+- **Mudou o `Codigo.gs`:** vá em *Implantar → Gerenciar implantações → ✏️ → Nova versão*.
+
+## O menu
+
+- **Início:** o mês numa olhada só.
+  - **Sobra do mês:** quanto entrou, quanto saiu e uma barra verde, amarela ou vermelha.
+  - **Faturas do mês:** cada cartão com a data de vencimento e o botão **Paguei**.
+  - **Quem me deve:** inclui quem está atrasado de meses anteriores, com botão de cobrar no WhatsApp.
+  - **Avisos:** fatura vencendo em até 3 dias, última parcela, categoria que subiu mais de 20%.
+  - **Para onde foi o dinheiro:** os gastos do mês por categoria.
+- **Fechamento:** três abas.
+  - **Por pessoa:** quanto cada um deve.
+  - **Lançamentos:** todos os gastos do mês, com filtro por cartão. Clique numa fatura para ver só os gastos dela.
+  - **Histórico:** os 12 meses anteriores e o que já está comprometido.
+- **Ano:** a planilha de controle anual.
+- **Ajustes:** cartões, pessoas, despesas fixas, chave Pix, backup e conexão.
+- **👁 (no topo de cada tela):** esconde os valores, para mostrar a tela para alguém.
+
+## Metas de economia
+
+No **Início**, use o botão **+ Meta**. Exemplos: reserva de emergência, viagem, trocar de carro.
+
+- Informe quanto quer juntar, até quando e quanto já tem guardado.
+- O sistema mostra quanto guardar por mês para chegar no prazo.
+- **+ Guardar** registra o que você guardou no mês.
+  - O valor sugerido é o que falta no mês, sem passar da sobra do mês.
+  - Também dá para registrar uma **retirada**.
+- A lista completa e o histórico de cada meta ficam em **Início → Ver todas**.
+
+## Relatório do Imposto de Renda
+
+Em **Ano → Relatório IR**, aparecem todos os gastos de **saúde** e **educação** do ano, somando só a sua parte.
+
+- Já vêm marcados os que **costumam** ser dedutíveis: médicos, dentista, exames, hospital, plano de saúde, escola e faculdade.
+- Academia, farmácia e suplementos vêm desmarcados. Você pode marcar ou desmarcar cada um.
+- Use **Imprimir / PDF** para guardar a lista e conferir na hora da declaração.
+- Não é orientação fiscal: confira as regras da Receita do ano e guarde os recibos.
+
+## Importar planilha Excel
+
+Em **Ano → Importar Excel**, você traz uma planilha `.xlsx` ou `.csv` no formato "uma linha por item e uma coluna por mês", como a Planilha de Controle.
+
+- O sistema escolhe sozinho a aba com os meses.
+- Ele reconhece as seções de receitas, despesas fixas e despesas variáveis.
+- As linhas de total, balanço e acumulado são ignoradas.
+- Antes de importar, você confere cada linha e escolhe o ano.
+- Linhas com o mesmo nome de uma que já existe são juntadas a ela.
+- Arquivos `.xls` (Excel antigo) precisam ser salvos antes como `.xlsx`.
+
+## Testes
+
+Os testes abrem o sistema num Chrome sem janela e conferem os cálculos e as telas. Rodam com o exemplo fictício, sem tocar nos seus dados. Depois de qualquer mudança no código, rode:
+
+```
+node testes/rodar.mjs
+```
+
+- Para rodar só alguns cenários, use `node testes/rodar.mjs metas ir`.
+- Os prints das telas ficam em `testes/prints/`.
+- Precisa do Node 18 ou mais novo e do Chrome ou do Edge instalado.
+
+## Link de consulta para cada pessoa
+
+Na tela da pessoa (clique no nome dela no Fechamento), use o botão **🔗 Link**. Você copia o link ou envia direto pelo WhatsApp.
+
+A pessoa abre o link e vê só o extrato dela:
+- o que deve no mês;
+- o que está atrasado;
+- o próximo mês;
+- a sua chave Pix.
+
+Ela não vê nada de mais ninguém e não consegue mudar nada.
+
+- **Com a Planilha Google conectada:** o link fica **sempre atualizado**. A cada mudança que você faz, o extrato é republicado.
+  - A mensagem de cobrança do WhatsApp já leva o link.
+  - Dá para **trocar** o link (o antigo para de funcionar) ou **desativar**.
+- **Só no navegador:** o link é uma **foto do momento**. Se mudar algum gasto, gere e envie outro.
+- **Importante:** para a pessoa conseguir abrir, o site precisa estar publicado na internet (veja "Publicar online"). O link `127.0.0.1` do Live Server só funciona no seu computador, e o sistema avisa isso.
+
+## Outras funções
+
+- **Receita que se repete (Ano):** ao editar uma linha, preencha **"Repete todo mês"** (ex.: salário).
+  - Os meses vazios ficam preenchidos em itálico.
+  - Para mudar só um mês, digite por cima.
+  - Se o valor mudar, os meses anteriores continuam com o valor antigo.
+- **Copiar mês anterior (Ano):** passe o mouse no nome do mês e clique em **⧉**. No celular, use o botão abaixo das linhas. Só preenche as células vazias.
+- **Ano no celular:** mostra um mês por vez, com as setas ‹ ›.
+- **Gráfico do acumulado (Ano):** fica ao lado do gráfico do balanço.
+- **Limites por categoria:** em **Início → Definir limites** ou em **Ajustes**.
+  - O Início mostra uma barra para cada limite.
+  - Acima de 80%, aparece um aviso amarelo. Acima de 100%, vermelho.
+- **Quanto ainda devo em parcelas:** fica em **Fechamento → Histórico**.
+  - Mostra o total parcelado a vencer, a sua parte, o valor por cartão, as parcelas de cada mês e quando cada compra termina.
+  - O Início mostra um resumo.
+- **Previsão do fim do mês (Início):** a partir do dia 3, calcula as compras novas por dia e estima quanto ainda vai gastar e quanto deve sobrar.
+- **Cobrar todos (Início):** abre o WhatsApp de uma pessoa por vez, em fila.
+- **Conferir com o banco:** ao importar a fatura, informe o total que o app do banco mostra. O sistema diz se bate ou quanto falta ou sobra.
+- **Lembrete de backup:** no modo navegador, o Início avisa se você nunca fez backup ou se o último tem mais de 15 dias.
+- **Lembrar neste aparelho:** no login do modo navegador, marque a opção e a senha deixa de ser pedida por 30 dias. Para voltar a pedir, vá em **Ajustes**.
+- **Tema:** Automático, Claro ou Escuro, em **Ajustes**.
+
+## Cartões
+
+Cadastre cada cartão em **Ajustes → Cartões**, com o dia em que a fatura **fecha** e o dia em que **vence**.
+
+- **Fatura certa automática:** compras até o dia do fechamento entram na fatura do mês. Depois disso, entram na fatura do mês seguinte.
+  - Exemplo: no Nubank (fecha dia 5), uma compra no dia 06/12 vai para a fatura de janeiro.
+- **Sem cartão:** gastos no Pix, dinheiro ou débito entram no próprio mês da compra.
+- **Ligação com o Ano:** cada cartão ganha uma linha em *Despesas variáveis*, que se preenche sozinha com o total da fatura.
+  - Nos meses sem gastos lançados no sistema, vale o valor que você digitou. Assim, os meses antigos da planilha continuam lá.
+- O **exemplo do ano** já cria os 9 cartões da sua planilha (Nubank, Bradesco, Picpay…).
+
+## Novo gasto
+
+O formulário pede só o básico:
+- **O que foi**
+- **Valor**
+- **Em quantas vezes**
+- **Pagou com** (cartão)
+- **Data**
+- **Quem paga**
+
+O sistema completa sozinho:
+- **Categoria:** escolhida pela descrição. Por exemplo, "Farmácia" vira Saúde e "Uber" vira Transporte. Se você já lançou algo com esse nome, ele repete a categoria, as pessoas e o cartão.
+- **Fatura:** calculada pela data e pelo cartão.
+
+Em **Mais opções** ficam:
+- a categoria;
+- a fatura (se quiser trocar);
+- conta da casa;
+- **compra antiga**, onde você diz quantas parcelas já pagou;
+- crédito/desconto;
+- observação.
+
+## Importar a fatura do banco
+
+Em **Fechamento → Lançamentos → Importar fatura**:
+
+1. Escolha o cartão e o arquivo **.csv** exportado pelo app do banco.
+   - **Nubank:** Fatura → Exportar.
+   - **Inter:** Fatura → Baixar CSV.
+2. O sistema lê a data, a descrição, o valor e as parcelas (como "2/5" ou "Parcela 3 de 10").
+   - Ignora o "Pagamento recebido".
+   - Estornos entram como crédito.
+3. Confira a categoria e quem paga de cada linha. As compras parecidas que você já lançou servem de base.
+4. Clique em **Importar**.
+   - Se você importar o mesmo arquivo de novo, as linhas já lançadas vêm **desmarcadas**, então nada fica duplicado.
+
+## Como funciona
+
+- **Mês do fechamento:** cada gasto entra no mês da fatura em que caiu (veja **Cartões**).
+- **Quem paga:** marque uma ou mais pessoas, e o valor é dividido em partes iguais.
+  - O botão **Moradores da casa** marca de uma vez quem divide a casa.
+- **Conta da casa:** aluguel, luz, água, gás e mercado aparecem no quadro *Contas da casa*, com a parte de cada um.
+  - Exemplo: a Luz pode ficar só com uma pessoa, enquanto o resto é dividido por 3.
+- **Parcelas:** informe o valor **de cada parcela** e em quantas vezes. Se a compra é antiga, diga em *Mais opções* quantas parcelas já pagou.
+  - Nos meses seguintes ela aparece sozinha (2/2, 3/3…). Não precisa copiar de um mês para o outro.
+  - Quando chega a última parcela, o painel avisa.
+- **Despesas fixas:** Netflix, Disney, aluguel, internet… entram em **todo** fechamento sem precisar lançar.
+  - **Pular mês:** tira a fixa só de um fechamento.
+  - **Mudou o valor:** o novo valor vale do mês atual em diante, e os meses passados não mudam.
+- **Crédito/desconto:** marque "É crédito" (ex.: −R$ 100 de um estorno), e o valor abate da conta da pessoa.
+- **Outros:** pessoas que só às vezes usam seu cartão (parentes, amigos…) ficam juntas no cartão *Outros*.
+- **Recebi:** registre quanto a pessoa pagou. O status muda para *Pago*, *Parcial*, *Em aberto* ou *Atrasado*.
+- **Cobrar:** abre o WhatsApp com a lista de gastos da pessoa, o total e a sua chave Pix (Ajustes).
+- **Sobra do mês (Início):** vem do **Ano** (receitas − fixas − variáveis). Cadastre suas receitas lá.
+- **Histórico:** mostra o gráfico dos últimos 12 fechamentos e o quadro **Já comprometido**, com quanto as parcelas e fixas já somam nos próximos 6 meses.
+- **Exportar:**
+  - CSV do fechamento ou de todos os lançamentos, que abre no Excel;
+  - backup `.json`;
+  - impressão / PDF do fechamento.
+
+## Controle anual (menu **Ano**)
+
+É a "Planilha de controle" do ano: receitas, despesas fixas e despesas variáveis (cartões) de janeiro a dezembro.
+
+- O sistema calcula sozinho os totais, o **balanço** (receitas − fixas − variáveis) e o **acumulado**.
+- **Digitar:** clique na célula e digite. **Enter** desce para a linha de baixo.
+- **Colar do Excel:** selecione vários meses e linhas na sua planilha antiga, copie e cole numa célula. Tudo é preenchido de uma vez.
+- **Linhas:** use **+ Linha** ou clique no nome de uma linha para editar. Dá para colocar cor e um detalhe (ex.: "fecha 05 · vence 12").
+- **Linhas automáticas:** a linha pode puxar o valor sozinha do fechamento, em vez de você digitar.
+  - **Total do fechamento:** use no cartão do dia 10.
+  - **Minha parte do fechamento.**
+  - **Recebido de uma pessoa:** por exemplo, a linha "Bruno" em receitas soma o que o Bruno pagou no mês pelo botão **Recebi**.
+  - Essas células aparecem em itálico e não são editáveis.
+- **Exemplo:** **Carregar exemplo do ano** preenche o ano aberto com os valores da imagem.
+- **Exportar CSV:** o ano inteiro sai no mesmo formato da planilha.
+
+## Planilha
+
+Cada aba guarda uma tabela:
+- `Pessoas`, `Cartoes`, `Lancamentos`, `Fixas`, `Pagamentos`, `Ciclos` e `Ajustes`;
+- `AnoLinhas` e `AnoValores`, usadas pelo controle anual.
+
+- Um lançamento parcelado ocupa **uma linha só**. O sistema calcula em quais meses ele cai.
+- Evite editar a coluna `id` direto na planilha.
