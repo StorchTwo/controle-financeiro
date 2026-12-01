@@ -45,6 +45,14 @@ Minhas Financias/
 
 > Os arquivos de `js/app/` são carregados em ordem pelo `index.html` e compartilham as mesmas funções. Ao criar um arquivo novo, acrescente a linha `<script>` dele **antes** do `90-eventos.js`.
 
+## Publicar online
+
+O site está publicado pelo **GitHub Pages** em **https://storchtwo.github.io/controle-financeiro/**. Abre no computador e no celular, e no celular dá para instalar como app.
+
+- O repositório é público, mas **contém só o código**. Os seus dados ficam no navegador ou na sua Planilha Google, nunca no GitHub.
+- **Para atualizar o site:** faça `git add -A`, depois `git commit -m "o que mudou"`, depois `git push`. O GitHub publica sozinho em cerca de 1 minuto.
+- **Antes de publicar:** rode `node testes/rodar.mjs`.
+
 ## 1. Abrir no VS Code
 
 1. Clique com o botão direito em `index.html` e escolha **Open with Live Server**.
@@ -54,6 +62,8 @@ Minhas Financias/
    - **Começar do zero:** começa só com o seu nome.
 
 ## 2. Conectar a Planilha Google (celular e computador com os mesmos dados)
+
+> **Já criada:** existe uma planilha **"Controle Financeiro"** no seu Google Drive, com o código já colado (criada pelo `clasp`). Comece no passo 3. Para mandar uma versão nova do código, rode `clasp push` nesta pasta.
 
 1. Crie uma planilha em branco em [sheets.google.com](https://sheets.google.com), por exemplo "Minhas Finanças".
 2. Abra **Extensões → Apps Script**, cole todo o `apps-script/Codigo.gs` e salve.
