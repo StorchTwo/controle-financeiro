@@ -65,6 +65,7 @@ function ligarEventos() {
 
   $("#formPessoa").addEventListener("submit", salvarPessoa);
   $("#formCartao").addEventListener("submit", salvarCartao);
+  ligarApresentacao();
   $("#formLimites").addEventListener("submit", salvarLimites);
   $("#formMeta").addEventListener("submit", salvarMeta);
   $("#formMeta").addEventListener("input", resumoMeta);
@@ -200,6 +201,7 @@ function ligarEventos() {
       case "importar-fatura": abrirImportacao(); break;
       case "limpar-filtros": Object.assign(filtros, { busca: "", pessoa: "", categoria: "", tipo: "", cartao: "" }); render(); break;
       case "link-pessoa": abrirLinkPessoa(pid); break;
+      case "apresentacao": abrirApresentacao(); break;
       case "nova-meta": abrirMeta(); break;
       case "editar-meta": abrirMeta(Store.get("metas", id)); break;
       case "guardar-meta": abrirAporte(id); break;

@@ -77,7 +77,7 @@ function telaAjustes() {
           <div class="card__body stack">
             <div class="f"><span>Tema</span>
               <div class="seg" role="group" aria-label="Tema">${[["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]].map(([v, n]) => `<button type="button" data-action="tema" data-tema="${v}" class="${(localStorage.getItem("cf_tema") || "auto") === v ? "is-active" : ""}">${n}</button>`).join("")}</div></div>
-            <div class="row-btns"><button type="button" class="btn btn--ghost" data-action="limites">Limites por categoria${lerLimites().size ? ` (${lerLimites().size})` : ""}</button></div>
+            <div class="row-btns"><button type="button" class="btn btn--ghost" data-action="apresentacao">▶ Ver apresentação</button><button type="button" class="btn btn--ghost" data-action="limites">Limites por categoria${lerLimites().size ? ` (${lerLimites().size})` : ""}</button></div>
           </div>
         </div>
         <form class="card" id="formAjustes">

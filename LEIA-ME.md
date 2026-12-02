@@ -37,6 +37,7 @@ Minhas Financias/
 │   ├── 32-limites-dividas.js limites por categoria e parcelas a vencer
 │   ├── 33-metas.js           metas de economia
 │   ├── 34-relatorio-ir.js    relatório do Imposto de Renda
+│   ├── 35-apresentacao.js    apresentação de primeiro uso
 │   ├── 40-dados.js           backup, exportar, exemplos
 │   └── 90-eventos.js         liga os botões e inicia (sempre o último)
 ├── apps-script/Codigo.gs   ← código que vai dentro da Planilha Google
@@ -100,6 +101,14 @@ O App da Web já está implantado e o endereço está em `URL_PADRAO`, no começ
 - **Ano:** a planilha de controle anual.
 - **Ajustes:** cartões, pessoas, despesas fixas, chave Pix, backup e conexão.
 - **👁 (no topo de cada tela):** esconde os valores, para mostrar a tela para alguém.
+
+## Apresentação de primeiro uso
+
+No primeiro acesso aparecem 7 telas explicando o sistema.
+
+- Passe de tela arrastando com o dedo, com as setas do teclado ou com os botões **Próximo** e **Voltar**.
+- A última tela tem **Começar do zero** e **Ver com um exemplo**.
+- Para rever, vá em **Ajustes → Ver apresentação**.
 
 ## Metas de economia
 

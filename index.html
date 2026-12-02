@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=6" />
-  <link rel="stylesheet" href="css/financas.css?v=6" />
+  <link rel="stylesheet" href="css/style.css?v=7" />
+  <link rel="stylesheet" href="css/financas.css?v=7" />
 </head>
 <body class="is-locked">
   <!-- Tela de login -->
@@ -432,6 +432,22 @@
     </form>
   </dialog>
 
+  <!-- Apresentação de primeiro uso -->
+  <dialog class="tour" id="dlgApresentacao" aria-label="Apresentação do Controle Financeiro">
+    <div class="tour__box">
+      <div class="tour__topo">
+        <span class="tour__marca"><img src="icones/icone.svg" alt="" width="24" height="24" /> Controle Financeiro</span>
+        <button type="button" class="link" id="apresPular">Pular</button>
+      </div>
+      <div class="tour__visor" id="apresVisor"><div class="tour__trilho" id="apresTrilho" aria-live="polite"></div></div>
+      <footer class="tour__rodape">
+        <button type="button" class="btn btn--ghost" id="apresVoltar">Voltar</button>
+        <div class="tour__pontos" id="apresPontos" role="group" aria-label="Telas"></div>
+        <button type="button" class="btn btn--primary" id="apresProximo">Próximo</button>
+      </footer>
+    </div>
+  </dialog>
+
   <!-- Modal: confirmação -->
   <dialog class="modal modal--sm" id="dlgConfirm">
     <form method="dialog" class="modal__box">
@@ -477,25 +493,26 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <div class="loading" id="loading" hidden><span class="spinner"></span></div>
 
-  <script src="js/store.js?v=6"></script>
-  <script src="js/planilha-xlsx.js?v=6"></script>
+  <script src="js/store.js?v=7"></script>
+  <script src="js/planilha-xlsx.js?v=7"></script>
   <!-- Sistema dividido por assunto (a ordem importa: 90-eventos.js por último) -->
-  <script src="js/app/00-base.js?v=6"></script>
-  <script src="js/app/01-login.js?v=6"></script>
-  <script src="js/app/02-rotas.js?v=6"></script>
-  <script src="js/app/10-fechamento.js?v=6"></script>
-  <script src="js/app/11-inicio.js?v=6"></script>
-  <script src="js/app/12-ano.js?v=6"></script>
-  <script src="js/app/14-ajustes.js?v=6"></script>
-  <script src="js/app/20-formularios.js?v=6"></script>
-  <script src="js/app/21-importar-fatura.js?v=6"></script>
-  <script src="js/app/22-importar-planilha.js?v=6"></script>
-  <script src="js/app/30-aparencia.js?v=6"></script>
-  <script src="js/app/31-link-consulta.js?v=6"></script>
-  <script src="js/app/32-limites-dividas.js?v=6"></script>
-  <script src="js/app/33-metas.js?v=6"></script>
-  <script src="js/app/34-relatorio-ir.js?v=6"></script>
-  <script src="js/app/40-dados.js?v=6"></script>
-  <script src="js/app/90-eventos.js?v=6"></script>
+  <script src="js/app/00-base.js?v=7"></script>
+  <script src="js/app/01-login.js?v=7"></script>
+  <script src="js/app/02-rotas.js?v=7"></script>
+  <script src="js/app/10-fechamento.js?v=7"></script>
+  <script src="js/app/11-inicio.js?v=7"></script>
+  <script src="js/app/12-ano.js?v=7"></script>
+  <script src="js/app/14-ajustes.js?v=7"></script>
+  <script src="js/app/20-formularios.js?v=7"></script>
+  <script src="js/app/21-importar-fatura.js?v=7"></script>
+  <script src="js/app/22-importar-planilha.js?v=7"></script>
+  <script src="js/app/30-aparencia.js?v=7"></script>
+  <script src="js/app/31-link-consulta.js?v=7"></script>
+  <script src="js/app/32-limites-dividas.js?v=7"></script>
+  <script src="js/app/33-metas.js?v=7"></script>
+  <script src="js/app/34-relatorio-ir.js?v=7"></script>
+  <script src="js/app/40-dados.js?v=7"></script>
+  <script src="js/app/35-apresentacao.js?v=7"></script>
+  <script src="js/app/90-eventos.js?v=7"></script>
 </body>
 </html>

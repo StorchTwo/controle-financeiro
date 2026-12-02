@@ -98,7 +98,7 @@ export async function iniciar() {
     /** Começa do zero: apaga os dados do navegador e cria a senha 1234 */
     entrarDoZero: async () => {
       await t.abrir("");
-      await ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem('cf_config_v1', JSON.stringify({ modo: 'local', url: '' })); location.reload()`);
+      await ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem('cf_config_v1', JSON.stringify({ modo: 'local', url: '' })); localStorage.setItem('cf_apresentacao_v1', '1'); location.reload()`);
       await espera(1500);
       await ev(`(()=>{ const f=document.querySelector('#authForm'); f.senha.value='1234'; f.confirma.value='1234'; f.requestSubmit(); })()`);
       await espera(2200);

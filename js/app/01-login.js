@@ -79,6 +79,7 @@ async function entrar() {
   sync.classList.toggle("is-cloud", Store.modo === "sheets");
   $(".sync__text", sync).textContent = Store.modo === "sheets" ? "Planilha Google" : "Neste navegador";
   render();
+  apresentacaoSePrimeiraVez();
 }
 
 async function sair() {

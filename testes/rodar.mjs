@@ -219,9 +219,43 @@ const CENARIOS = {
   },
 
   // ------------------------------------------------------------------
-  async ajustes(t) {
+  async apresentacao(t) {
     await t.abrir("");
     await t.ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem('cf_config_v1', JSON.stringify({ modo: 'local', url: '' })); location.reload()`);
+    await new Promise((r) => setTimeout(r, 1500));
+    await t.ev(`(()=>{ const f=document.querySelector('#authForm'); f.senha.value='1234'; f.confirma.value='1234'; f.requestSubmit(); })()`);
+    await new Promise((r) => setTimeout(r, 2200));
+    confere("Primeiro acesso abre a apresentação sozinha", await t.ev(`document.querySelector('#dlgApresentacao').open`), true);
+    confere("Tem 7 telas", await t.ev(`document.querySelectorAll('#apresTrilho .ta-tela').length`), 7);
+    confere("Começa na tela 1, sem botão Voltar", await t.ev(`getComputedStyle(document.querySelector('#apresVoltar')).visibility`), "hidden");
+    await t.shot("apresentacao-1");
+    for (let i = 0; i < 6; i++) { await t.clicar("#apresProximo", 450); if (i === 0) await t.shot("apresentacao-2"); }
+    confere("Na última tela o Próximo some", await t.ev(`document.querySelector('#apresProximo').hidden`), true);
+    confere("Última tela oferece começar ou ver exemplo", await t.texto(".ta-tela:last-child .ta-final"), (v) => /Começar do zero/.test(v) && /Ver com um exemplo/.test(v));
+    await t.shot("apresentacao-7");
+    await t.ev(`document.querySelector('#dlgApresentacao').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}))`);
+    await new Promise((r) => setTimeout(r, 450));
+    confere("Seta ← volta uma tela", await t.ev(`[...document.querySelectorAll('.ta-ponto')].findIndex(p=>p.classList.contains('is-active'))`), 5);
+    await t.clicar("[data-apres-ir='6']", 450);
+    await t.clicar("[data-apres=exemplo]", 400);
+    await t.clicar("#confirmOk", 1200);
+    confere("'Ver com um exemplo' carrega o exemplo", await t.ev(`Store.dados.pessoas.length > 3`), true);
+    confere("Apresentação não volta a abrir sozinha", await t.ev(`localStorage.getItem('cf_apresentacao_v1')`), "1");
+    await t.ir("#/ajustes", 500);
+    await t.clicar("[data-action=apresentacao]", 400);
+    confere("Ajustes → Ver apresentação reabre", await t.ev(`document.querySelector('#dlgApresentacao').open`), true);
+    await t.clicar("#apresPular", 300);
+    confere("Pular fecha", await t.ev(`document.querySelector('#dlgApresentacao').open`), false);
+    await t.tela(390, 844, true);
+    await t.clicar("[data-action=apresentacao]", 400);
+    await t.clicar("#apresProximo", 450); await t.clicar("#apresProximo", 450);
+    await t.shot("apresentacao-celular");
+  },
+
+  // ------------------------------------------------------------------
+  async ajustes(t) {
+    await t.abrir("");
+    await t.ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem('cf_config_v1', JSON.stringify({ modo: 'local', url: '' })); localStorage.setItem('cf_apresentacao_v1', '1'); location.reload()`);
     await new Promise((r) => setTimeout(r, 1500));
     await t.ev(`(()=>{ const f=document.querySelector('#authForm'); f.senha.value='1234'; f.confirma.value='1234'; f.lembrar.checked=true; f.requestSubmit(); })()`);
     await new Promise((r) => setTimeout(r, 2200));
