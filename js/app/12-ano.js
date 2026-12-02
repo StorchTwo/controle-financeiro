@@ -48,7 +48,7 @@ function calcAno(a) {
     if (tipo === "fixa") {
       const ligadas = new Set(base.map((l) => l.origem));
       doVoce.lista.filter((fx) => !ligadas.has(`fixa:${fx.id}`)).forEach((fx) => base.push({
-        id: `fx:${fx.id}`, nome: fx.descricao, detalhe: detalheFixaAno(fx), cor: "", origem: `fixa:${fx.id}`, virtual: true }));
+        id: `fx:${fx.id}`, nome: fx.descricao, detalhe: detalheFixaAno(fx, a), cor: "", origem: `fixa:${fx.id}`, virtual: true }));
     }
     const linhas = base.map((l) => {
       const cel = meses.map((m) => {
@@ -84,15 +84,20 @@ function minhaParteFixa(R, fixaId) {
  * Para não contar duas vezes, as linhas automáticas de cartão e de fechamento descontam essas fixas (ver calcAno).
  */
 function fixasDoVoceNoAno(a, res) {
-  const lista = D().fixas.filter((fx) => mesesDoAno(a).some((m) => minhaParteFixa(res(m), fx.id) > 0))
+  const me = eu();
+  const participa = (fx) => { const q = ids(fx.participantes).filter((id) => pessoa(id)); return me && (q.length ? q.includes(me.id) : true); };
+  // Também as que ainda vão começar (ou já seguem ativas): a linha aparece, com os meses vazios até o início
+  const ativaNoAno = (fx) => fx.ativo && fx.inicio && participa(fx) && (!fx.fim || fx.fim >= `${a}-01`);
+  const lista = D().fixas.filter((fx) => ativaNoAno(fx) || mesesDoAno(a).some((m) => minhaParteFixa(res(m), fx.id) > 0))
     .sort((x, y) => x.descricao.localeCompare(y.descricao));
   const porNome = new Map();
   lista.forEach((fx) => { if (!porNome.has(chaveNome(fx.descricao))) porNome.set(chaveNome(fx.descricao), fx); });
   return { lista, porNome };
 }
-function detalheFixaAno(fx) {
+function detalheFixaAno(fx, a) {
   const outros = ids(fx.participantes).filter((id) => pessoa(id) && !(eu() && eu().id === id));
-  return outros.length ? `sua parte · com ${outros.map(nomePessoa).join(", ")}` : "despesa fixa";
+  const txt = outros.length ? `sua parte · com ${outros.map(nomePessoa).join(", ")}` : "despesa fixa";
+  return fx.inicio > `${a}-01` ? `começa em ${curtoCiclo(fx.inicio)} · ${txt}` : txt;
 }
 
 /** Mapa "chave → valor" de todos os totais, para atualizar a tela sem redesenhar a tabela. */

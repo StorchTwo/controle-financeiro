@@ -333,6 +333,10 @@ const CENARIOS = {
     confere('…e os meses antigos continuam com o valor digitado', await cel('Aluguel', '2026-06'), 900);
     confere('Não duplica o aluguel', await t.ev(`calcAno(2026).sec.fixa.linhas.filter(x=>x.l.nome==='Aluguel').length`), 1);
     confere('2027 inteiro preenchido com a Netflix', await t.ev(`calcAno(2027).sec.fixa.linhas.find(x=>x.l.nome==='Netflix').cel.every(c=>c.v===44.9)`), true);
+    await t.ev(`Store.salvar('fixas',{descricao:'Faculdade nova',valor:181.7,categoria:'educacao',participantes:Store.dados.pessoas.find(p=>p.voce).id,inicio:'2027-01',ativo:true})`);
+    await new Promise((r) => setTimeout(r, 400));
+    confere('Fixa que começa em 2027 já aparece em 2026 (vazia, com aviso)', await t.ev(`(()=>{const x=calcAno(2026).sec.fixa.linhas.find(x=>x.l.nome==='Faculdade nova'); return x ? x.l.detalhe.startsWith('começa em jan/27')+'|'+x.total : 'sem linha';})()`), 'true|0');
+    confere('…e em 2027 vem preenchida', await cel('Faculdade nova', '2027-01'), 181.7);
     await t.shot('ano-fixas');
     // Fixa cobrada num cartão que já tem linha no Ano: não conta duas vezes
     await t.ev(`(async()=>{const k=await Store.salvar('cartoes',{nome:'Cartão Teste',fechamento:5,vencimento:12,ativo:true}); await ligarCartaoAoAno(k); const f=Store.dados.fixas.find(f=>f.descricao==='Spotify'); await Store.salvar('fixas',{...f,cartaoId:k.id});})()`);
