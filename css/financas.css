@@ -469,3 +469,5 @@ a.fatura:hover { box-shadow: var(--shadow); }
 .tour .btn--primary, .tour .btn--primary:hover { color: #fff; }
 .tour .btn--primary:hover { filter: brightness(1.08); }
 @media (min-width: 761px) { .tour__box { height: min(600px, calc(100vh - 24px)); } }
+/* Caixinhas escondidas (quem paga / cor): não podem herdar width:100% e empurrar o formulário para o lado */
+.pick input, .cor input { width: 1px !important; height: 1px !important; margin: 0; padding: 0; border: 0; }
