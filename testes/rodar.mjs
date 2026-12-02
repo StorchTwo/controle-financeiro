@@ -284,6 +284,43 @@ const CENARIOS = {
   },
 
   // ------------------------------------------------------------------
+  async novoValorFixa(t) {
+    await t.entrarDoZero();
+    await t.exemplos();
+    const valorEm = (nome, c) => t.ev(`(resumo('${c}').itens.find(i=>i.descricao==='${nome}')||{}).valor`);
+    await t.ir("#/fixas", 600);
+    const net = await t.ev(`Store.dados.fixas.find(f=>f.descricao==='Netflix').id`);
+    await t.clicar(`[data-action=reajuste-fixa][data-id="${net}"]`, 400);
+    confere("Abre 'Novo valor' já no próximo mês", await t.ev(`document.querySelector('#formReajuste').mes.value`), "2027-01");
+    confere("Não oferece meses que já passaram", await t.ev(`[...document.querySelector('#formReajuste').mes.options].every(o=>o.value>='2026-12')`), true);
+    await t.ev(`(()=>{const f=document.querySelector('#formReajuste'); f.valor.value='49,90'; f.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    confere("Resumo mostra antes e depois", await t.texto("#reajusteResumo"), (v) => /Dezembro de 2026/.test(v) && /44,90/.test(v) && /49,90/.test(v) && v.includes("+R$ 5,00"));
+    await t.shot("novo-valor");
+    await t.ev(`document.querySelector('#formReajuste').requestSubmit()`);
+    await new Promise((r) => setTimeout(r, 700));
+    confere("Dezembro continua R$ 44,90", await valorEm("Netflix", "2026-12"), 44.9);
+    confere("Janeiro em diante passa a R$ 49,90", [await valorEm("Netflix", "2027-01"), await valorEm("Netflix", "2027-06")].join(","), "49.9,49.9");
+    confere("Lista mostra o próximo valor", await t.texto(`tr[data-id="${net}"]`), (v) => v.includes("49,90 em jan/27"));
+    confere("Continua uma linha só para a Netflix", await t.ev(`Store.dados.fixas.filter(f=>f.descricao==='Netflix').length`), 1);
+    await t.shot("fixas-novo-valor");
+    await t.clicar(`[data-action=reajuste-fixa][data-id="${net}"]`, 400);
+    await t.clicar(`[data-action=excluir-reajuste][data-mes="2027-01"]`, 700);
+    confere("Desfazer volta janeiro para R$ 44,90", await valorEm("Netflix", "2027-01"), 44.9);
+    await t.ev(`document.querySelector('#dlgReajuste').close()`);
+    // Fixa antiga editada pelo formulário: vira novo valor a partir deste mês
+    await t.ev(`Store.salvar('fixas',{descricao:'Academia antiga',valor:50,categoria:'saude',participantes:Store.dados.pessoas.find(p=>p.voce).id,inicio:'2026-10',ativo:true})`);
+    await t.ir("#/fixas?r=1", 600);
+    const aca = await t.ev(`Store.dados.fixas.find(f=>f.descricao==='Academia antiga').id`);
+    await t.ev(`abrirFixa(Store.get('fixas','${aca}'))`);
+    await new Promise((r) => setTimeout(r, 300));
+    await t.ev(`(()=>{const f=document.querySelector('#formFixa'); f.valor.value='60,00'; f.requestSubmit();})()`);
+    await new Promise((r) => setTimeout(r, 700));
+    confere("Editar o valor de uma fixa antiga não muda os meses passados (nov = 50)", await valorEm("Academia antiga", "2026-11"), 50);
+    confere("…e vale a partir deste mês (dez = 60)", await valorEm("Academia antiga", "2026-12"), 60);
+    confere("…sem duplicar a fixa", await t.ev(`Store.dados.fixas.filter(f=>f.descricao==='Academia antiga').length`), 1);
+  },
+
+  // ------------------------------------------------------------------
   async ajustes(t) {
     await t.abrir("");
     await t.ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem('cf_config_v1', JSON.stringify({ modo: 'local', url: '' })); localStorage.setItem('cf_apresentacao_v1', '1'); location.reload()`);

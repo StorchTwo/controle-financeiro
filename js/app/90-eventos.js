@@ -65,6 +65,10 @@ function ligarEventos() {
 
   $("#formPessoa").addEventListener("submit", salvarPessoa);
   $("#formCartao").addEventListener("submit", salvarCartao);
+  $("#formReajuste").addEventListener("submit", salvarReajuste);
+  $("#formReajuste").addEventListener("input", resumoReajuste);
+  $("#formReajuste").addEventListener("change", resumoReajuste);
+  $("#btnReajusteFixa").addEventListener("click", () => { const id = $("#formFixa").id.value; $("#dlgFixa").close(); abrirReajuste(id); });
   ligarApresentacao();
   $("#formLimites").addEventListener("submit", salvarLimites);
   $("#formMeta").addEventListener("submit", salvarMeta);
@@ -212,6 +216,8 @@ function ligarEventos() {
       case "limpar-filtros": Object.assign(filtros, { busca: "", pessoa: "", categoria: "", tipo: "", cartao: "" }); render(); break;
       case "link-pessoa": abrirLinkPessoa(pid); break;
       case "apresentacao": abrirApresentacao(); break;
+      case "reajuste-fixa": abrirReajuste(id); break;
+      case "excluir-reajuste": excluirReajuste(id, b.dataset.mes); break;
       case "meses-ano-hoje": ano = new Date().getFullYear(); location.hash = `#/meses?a=${ano}`; break;
       case "meses-limpar": Object.assign(filtrosMeses, { busca: "", pessoa: "", cartao: "", categoria: "" }); telaMeses(); break;
       case "meses-abrir-todos": {

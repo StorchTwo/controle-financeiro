@@ -23,7 +23,7 @@ const ABAS = {
   // Novas colunas sempre no FINAL da lista (a planilha existente é atualizada sozinha).
   pessoas:     { nome: 'Pessoas',     colunas: ['id', 'nome', 'telefone', 'grupo', 'morador', 'voce', 'cor', 'ativo', 'ordem', 'criadoEm', 'linkToken'] },
   lancamentos: { nome: 'Lancamentos', colunas: ['id', 'ciclo', 'data', 'descricao', 'valor', 'categoria', 'participantes', 'casa', 'parcelas', 'parcelaInicial', 'forma', 'obs', 'criadoEm', 'cartaoId'] },
-  fixas:       { nome: 'Fixas',       colunas: ['id', 'descricao', 'valor', 'categoria', 'participantes', 'casa', 'inicio', 'fim', 'pulos', 'ativo', 'criadoEm', 'cartaoId'] },
+  fixas:       { nome: 'Fixas',       colunas: ['id', 'descricao', 'valor', 'categoria', 'participantes', 'casa', 'inicio', 'fim', 'pulos', 'ativo', 'criadoEm', 'cartaoId', 'reajustes'] },
   pagamentos:  { nome: 'Pagamentos',  colunas: ['id', 'ciclo', 'pessoaId', 'valor', 'data', 'obs', 'criadoEm'] },
   ciclos:      { nome: 'Ciclos',      colunas: ['id', 'renda', 'obs', 'fechado', 'faturasPagas'] },
   metas:       { nome: 'Metas',       colunas: ['id', 'nome', 'alvo', 'prazo', 'inicial', 'cor', 'ativo', 'criadoEm'] },

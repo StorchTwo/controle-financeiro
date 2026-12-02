@@ -144,7 +144,7 @@ function abrirFixa(fx = null) {
   $("#dlgFixaTitle").textContent = novo ? "Nova despesa fixa" : "Editar despesa fixa";
   f.id.value = fx.id || "";
   f.descricao.value = fx.descricao || "";
-  f.valor.value = fx.valor ? valorInput(fx.valor) : "";
+  f.valor.value = fx.valor ? valorInput(fx.id ? valorFixaEm(fx, cicloHoje()) : fx.valor) : "";
   f.categoria.value = fx.categoria;
   f.casa.checked = !!fx.casa;
   opcoesCartao(f.cartaoId, fx.cartaoId, "Não é no cartão (boleto, Pix…)");
@@ -153,6 +153,7 @@ function abrirFixa(fx = null) {
   f.ativo.value = String(fx.ativo !== false);
   pickerPessoas($("#fixaPessoas"), ids(fx.participantes));
   $("#btnExcluirFixa").hidden = novo;
+  $("#btnReajusteFixa").hidden = novo || !fx.ativo;
   $("#dlgFixa").showModal();
 }
 
@@ -168,13 +169,26 @@ async function salvarFixa(e) {
   const antiga = f.id.value ? Store.get("fixas", f.id.value) : null;
   const dados = { descricao: f.descricao.value.trim(), valor: v, categoria: f.categoria.value, participantes: quem.join(","),
     casa: f.casa.checked, inicio: f.inicio.value, fim: f.fim.value, ativo: f.ativo.value === "true", cartaoId: f.cartaoId.value };
-  // Mudou o valor de uma fixa que já existia antes? Encerra a antiga no mês anterior e cria outra,
-  // para não alterar os fechamentos que já passaram.
   const hoje = cicloHoje();
+  // Mudou o valor de uma fixa que já existia antes? Vira um "novo valor" a partir deste mês:
+  // os meses que já passaram continuam com o valor antigo.
+  if (antiga && antiga.inicio < hoje && dados.inicio === antiga.inicio && v !== valorFixaEm(antiga, hoje) && antiga.participantes === dados.participantes) {
+    const lista = reajustesDe(antiga).filter((r) => r.mes !== hoje);
+    lista.push({ mes: hoje, valor: v });
+    lista.sort((a, b) => a.mes.localeCompare(b.mes));
+    await tarefa(() => Store.salvar("fixas", { ...antiga, ...dados, valor: antiga.valor, reajustes: lista.map((r) => `${r.mes}:${r2(r.valor)}`).join(",") }),
+      `Novo valor vale a partir de ${curtoCiclo(hoje)}. Os meses anteriores ficaram como estavam.`);
+    $("#dlgFixa").close();
+    render();
+    return;
+  }
+  // Mudou quem paga numa fixa antiga? Encerra a antiga no mês anterior e cria outra,
+  // para não alterar a divisão dos fechamentos que já passaram.
   if (antiga && (antiga.valor !== v || antiga.participantes !== dados.participantes) && antiga.inicio < hoje && dados.inicio === antiga.inicio) {
+    dados.valor = v;
     await tarefa(async () => {
       await Store.salvar("fixas", { ...antiga, fim: addCiclo(hoje, -1) });
-      await Store.salvar("fixas", { ...dados, inicio: hoje, pulos: antiga.pulos });
+      await Store.salvar("fixas", { ...dados, inicio: hoje, pulos: antiga.pulos, reajustes: reajustesDe(antiga).filter((r) => r.mes > hoje).map((r) => `${r.mes}:${r.valor}`).join(",") });
     }, `Valor novo vale a partir de ${curtoCiclo(hoje)}. Os meses anteriores ficaram como estavam.`);
   } else {
     await tarefa(() => Store.salvar("fixas", { ...(antiga || {}), ...dados, id: f.id.value || undefined }), "Despesa fixa salva.");

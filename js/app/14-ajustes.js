@@ -7,29 +7,36 @@
 // ==========================================================
 function telaFixas() {
   topo(`<a href="#/ajustes">‹ Ajustes</a> · Entram sozinhas em todo fechamento`, "Despesas fixas", `<button type="button" class="btn btn--primary" data-action="nova-fixa">+ Nova fixa</button>`);
-  const fixas = [...D().fixas].sort((a, b) => (b.ativo - a.ativo) || b.valor - a.valor);
+  const hoje = cicloHoje();
+  const fixas = [...D().fixas].sort((a, b) => (b.ativo - a.ativo) || valorFixaEm(b, hoje) - valorFixaEm(a, hoje));
   const ativas = fixas.filter((f) => f.ativo && (!f.fim || f.fim >= cicloHoje()));
   const porPessoa = new Map();
   ativas.forEach((f) => {
     const l = ids(f.participantes).filter((id) => pessoa(id));
     const quem = l.length ? l : eu() ? [eu().id] : [];
-    quem.forEach((id) => porPessoa.set(id, (porPessoa.get(id) || 0) + f.valor / quem.length));
+    quem.forEach((id) => porPessoa.set(id, (porPessoa.get(id) || 0) + valorFixaEm(f, hoje) / quem.length));
   });
   $("#view").innerHTML = `
     <section class="kpis">
-      <div class="card kpi"><span>Total fixo por mês</span><b class="num">${brl(soma(ativas, (f) => f.valor))}</b><small>${ativas.length} ativas</small></div>
+      <div class="card kpi"><span>Total fixo por mês</span><b class="num">${brl(soma(ativas, (f) => valorFixaEm(f, hoje)))}</b><small>${ativas.length} ativas</small></div>
       ${[...porPessoa.entries()].map(([id, v]) => `<div class="card kpi"><span>${esc(nomePessoa(id))}</span><b class="num">${brl(v)}</b><small>por mês</small></div>`).join("")}
     </section>
     <div class="card">
       ${fixas.length ? `<div class="table-wrap"><table class="table-cards">
-        <thead><tr><th>Descrição</th><th>Categoria</th><th>Quem paga</th><th>Período</th><th class="r">Valor</th></tr></thead>
+        <thead><tr><th>Descrição</th><th>Categoria</th><th>Quem paga</th><th>Período</th><th class="r">Valor hoje</th><th></th></tr></thead>
         <tbody>${fixas.map((f) => { const q = ids(f.participantes); return `
           <tr class="clickable ${f.ativo ? "" : "is-off"}" data-edit="fixa" data-id="${f.id}">
             <td class="c-full"><b>${esc(f.descricao)}</b> ${f.casa ? `<span class="tag tag--casa">casa</span>` : ""} ${f.ativo ? "" : `<span class="badge badge--off">cancelada</span>`}</td>
             <td data-label="Categoria">${esc(nomeCat(f.categoria))}</td>
             <td data-label="Quem paga">${esc((q.length ? q : eu() ? [eu().id] : []).map(nomePessoa).join(", "))}</td>
             <td data-label="Período">desde ${curtoCiclo(f.inicio || cicloHoje())}${f.fim ? ` até ${curtoCiclo(f.fim)}` : ""}</td>
-            <td data-label="Valor" class="r num">${brl(f.valor)}</td></tr>`; }).join("")}</tbody></table></div>`
+            <td data-label="Valor hoje" class="r num"><b>${brl(valorFixaEm(f, hoje))}</b>${(() => {
+            const prox = reajustesDe(f).find((r) => r.mes > hoje);
+            const antes = reajustesDe(f).filter((r) => r.mes <= hoje).length;
+            return (prox ? `<br><small class="tag tag--fixa">→ ${brl(prox.valor)} em ${curtoCiclo(prox.mes)}</small>` : "") + (antes && !prox ? `<br><small class="muted">${antes} ${antes === 1 ? "aumento" : "aumentos"} no histórico</small>` : "");
+          })()}</td>
+          <td class="r c-acao">${f.ativo ? `<button type="button" class="btn btn--ghost btn--sm" data-action="reajuste-fixa" data-id="${f.id}" title="Mudar o valor daqui pra frente">Novo valor</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div>
+      <p class="hint fixas-dica">Aumentou o preço? Use <b>Novo valor</b>: você escolhe a partir de qual mês vale, e os meses anteriores continuam com o valor antigo.</p>`
       : `<div class="empty"><div class="empty__icon">🔁</div><h3>Nenhuma despesa fixa</h3><p>Cadastre assinaturas (Netflix, Disney, YouTube), aluguel, internet… Elas entram sozinhas em todo fechamento, sem precisar lançar de novo.</p>
           <div class="row"><button type="button" class="btn btn--primary" data-action="nova-fixa">+ Nova fixa</button></div></div>`}
     </div>`;
@@ -166,4 +173,83 @@ async function ligarCartaoAoAno(k) {
   if (mesma) await Store.salvar("linhas", { ...mesma, origem, cor: mesma.cor || k.cor, detalhe: mesma.detalhe || detalhe });
   else await Store.salvar("linhas", { tipo: "variavel", nome: nomeCartao(k), detalhe, cor: k.cor, origem, ativo: true,
     ordem: Math.max(0, ...D().linhas.filter((l) => l.tipo === "variavel").map((l) => l.ordem)) + 1 });
+}
+
+// ==========================================================
+// Novo valor de uma despesa fixa (aumento ou redução)
+// Vale do mês escolhido em diante; os meses anteriores continuam com o valor antigo.
+// ==========================================================
+function abrirReajuste(fixaId) {
+  const fx = Store.get("fixas", fixaId);
+  if (!fx) return;
+  const f = $("#formReajuste");
+  f.reset();
+  f.fixaId.value = fixaId;
+  const hoje = cicloHoje();
+  // Só meses de agora em diante: o que já passou nunca muda
+  const inicio = fx.inicio > hoje ? fx.inicio : hoje;
+  f.mes.innerHTML = Array.from({ length: 25 }, (_, i) => addCiclo(inicio, i))
+    .map((c) => `<option value="${c}">${nomeCiclo(c)}${c === hoje ? " (este mês)" : c === addCiclo(hoje, 1) ? " (próximo mês)" : ""}</option>`).join("");
+  f.mes.value = inicio === hoje ? addCiclo(hoje, 1) : inicio;
+  $("#dlgReajusteTitle").textContent = `Novo valor — ${fx.descricao}`;
+  $("#reajusteInfo").innerHTML = `Valor de hoje: <b class="num">${brl(valorFixaEm(fx, hoje))}</b>`;
+  desenharHistoricoReajuste(fx);
+  resumoReajuste();
+  $("#dlgReajuste").showModal();
+  setTimeout(() => f.valor.focus(), 50);
+}
+
+function desenharHistoricoReajuste(fx) {
+  const hoje = cicloHoje();
+  const lista = [{ mes: fx.inicio, valor: fx.valor, original: true }, ...reajustesDe(fx)];
+  $("#reajusteHistorico").innerHTML = `
+    <h3 class="subtitulo">Histórico de valores</h3>
+    <div class="list">${lista.map((r) => `
+      <div class="list__item">
+        <div class="grow"><b class="num">${brl(r.valor)}</b><small>${r.original ? "valor inicial, " : ""}desde ${nomeCiclo(r.mes)}${r.mes > hoje ? " · ainda vai começar" : ""}</small></div>
+        ${!r.original && r.mes >= hoje ? `<button type="button" class="icon-btn" data-action="excluir-reajuste" data-id="${fx.id}" data-mes="${r.mes}" aria-label="Desfazer o valor de ${nomeCiclo(r.mes)}" title="Desfazer">✕</button>` : ""}
+      </div>`).join("")}</div>
+    <p class="hint">Valores de meses que já passaram ficam guardados e não podem ser apagados aqui.</p>`;
+}
+
+function resumoReajuste() {
+  const f = $("#formReajuste");
+  const fx = Store.get("fixas", f.fixaId.value);
+  const v = parseValor(f.valor.value);
+  const el = $("#reajusteResumo");
+  if (!fx || !v || !f.mes.value) { el.hidden = true; return; }
+  const antes = valorFixaEm(fx, addCiclo(f.mes.value, -1));
+  const dif = v - antes;
+  el.hidden = false;
+  el.innerHTML = `Até <b>${nomeCiclo(addCiclo(f.mes.value, -1))}</b>: ${brl(antes)} (não muda).<br>A partir de <b>${nomeCiclo(f.mes.value)}</b>: <b>${brl(v)}</b> ${dif ? `(${dif > 0 ? "+" : "−"}${brl(Math.abs(dif))} por mês)` : "(mesmo valor)"}.`;
+}
+
+async function salvarReajuste(e) {
+  e.preventDefault();
+  const f = e.target;
+  const fx = Store.get("fixas", f.fixaId.value);
+  const v = parseValor(f.valor.value);
+  if (!fx) return;
+  if (!v || v <= 0) return toast("Informe o novo valor.", true);
+  const mes = f.mes.value;
+  // Troca (ou cria) o valor daquele mês; os outros reajustes continuam
+  const lista = reajustesDe(fx).filter((r) => r.mes !== mes);
+  lista.push({ mes, valor: v });
+  lista.sort((a, b) => a.mes.localeCompare(b.mes));
+  await tarefa(() => Store.salvar("fixas", { ...fx, reajustes: lista.map((r) => `${r.mes}:${r2(r.valor)}`).join(",") }),
+    `${fx.descricao}: ${brl(v)} a partir de ${curtoCiclo(mes)}. Os meses anteriores não mudaram.`);
+  $("#dlgReajuste").close();
+  render();
+}
+
+async function excluirReajuste(fixaId, mes) {
+  const fx = Store.get("fixas", fixaId);
+  if (!fx || mes < cicloHoje()) return;
+  const lista = reajustesDe(fx).filter((r) => r.mes !== mes);
+  await tarefa(() => Store.salvar("fixas", { ...fx, reajustes: lista.map((r) => `${r.mes}:${r2(r.valor)}`).join(",") }), "Novo valor desfeito.");
+  const atual = Store.get("fixas", fixaId);
+  desenharHistoricoReajuste(atual);
+  $("#reajusteInfo").innerHTML = `Valor de hoje: <b class="num">${brl(valorFixaEm(atual, cicloHoje()))}</b>`;
+  resumoReajuste();
+  render();
 }

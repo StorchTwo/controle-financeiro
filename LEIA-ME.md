@@ -270,7 +270,11 @@ Em **Fechamento → Lançamentos → Importar fatura**:
   - Quando chega a última parcela, o painel avisa.
 - **Despesas fixas:** Netflix, Disney, aluguel, internet… entram em **todo** fechamento sem precisar lançar.
   - **Pular mês:** tira a fixa só de um fechamento.
-  - **Mudou o valor:** o novo valor vale do mês atual em diante, e os meses passados não mudam.
+  - **Aumentou o preço:** em **Ajustes → Despesas fixas**, use **Novo valor** na linha da despesa.
+    - Escolha o mês a partir do qual o novo preço vale (o padrão é o próximo mês). Os meses anteriores continuam com o valor antigo.
+    - A lista mostra o valor de hoje e o próximo aumento (ex.: "→ R$ 49,90 em jan/27").
+    - O histórico de valores aparece na própria janela. Um aumento que ainda não começou pode ser desfeito no ✕.
+    - Se você mudar o valor direto no formulário de uma fixa antiga, o novo valor vale a partir do mês atual.
 - **Crédito/desconto:** marque "É crédito" (ex.: −R$ 100 de um estorno), e o valor abate da conta da pessoa.
 - **Outros:** pessoas que só às vezes usam seu cartão (parentes, amigos…) ficam juntas no cartão *Outros*.
 - **Recebi:** registre quanto a pessoa pagou. O status muda para *Pago*, *Parcial*, *Em aberto* ou *Atrasado*.

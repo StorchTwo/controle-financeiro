@@ -111,6 +111,20 @@ const ids = (csv) => String(csv || "").split(",").map((s) => s.trim()).filter(Bo
 const nomePessoa = (id) => (pessoa(id) || { nome: "?" }).nome;
 
 // ---------- cálculo do ciclo ----------
+/** Novos valores de uma despesa fixa, em ordem: [{ mes: "AAAA-MM", valor }] */
+function reajustesDe(f) {
+  return ids(f.reajustes)
+    .map((x) => { const [mes, v] = x.split(":"); return { mes, valor: Number(v) }; })
+    .filter((x) => /^\d{4}-\d{2}$/.test(x.mes) && x.valor > 0)
+    .sort((a, b) => a.mes.localeCompare(b.mes));
+}
+/** Valor da despesa fixa no mês c: o último reajuste que já valia, ou o valor original */
+function valorFixaEm(f, c) {
+  let v = f.valor;
+  for (const r of reajustesDe(f)) if (r.mes <= c) v = r.valor;
+  return v;
+}
+
 /** Todos os gastos que caem no ciclo: lançamentos (com parcelas) + despesas fixas. */
 function itensDoCiclo(c) {
   const out = [];
@@ -127,7 +141,7 @@ function itensDoCiclo(c) {
   }
   for (const f of D().fixas) {
     if (!f.ativo || !f.inicio || f.inicio > c || (f.fim && c > f.fim) || ids(f.pulos).includes(c)) continue;
-    out.push({ tipo: "fixa", id: f.id, ref: f, descricao: f.descricao, valor: f.valor, categoria: f.categoria,
+    out.push({ tipo: "fixa", id: f.id, ref: f, descricao: f.descricao, valor: valorFixaEm(f, c), categoria: f.categoria,
       participantes: ids(f.participantes), casa: f.casa, data: "", forma: "", parcela: "", cartaoId: f.cartaoId });
   }
   const me = eu();

@@ -517,3 +517,5 @@ a.fatura:hover { box-shadow: var(--shadow); }
   .mes-detalhe__grupo { padding: 14px 14px 4px; }
   .mes-detalhe .card__head .row-btns .btn { flex: 1; }
 }
+.fixas-dica { padding: 12px 16px; border-top: 1px solid var(--line); }
+td small.tag { display: inline-block; margin-top: 4px; }

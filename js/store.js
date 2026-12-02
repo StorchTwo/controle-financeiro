@@ -73,6 +73,7 @@ const Store = (() => {
       pulos: str(f.pulos),                      // ciclos em que não entra, separados por vírgula
       ativo: bool(f.ativo, true),
       cartaoId: str(f.cartaoId),
+      reajustes: str(f.reajustes),              // novos valores: "AAAA-MM:valor,…" (vale daquele mês em diante)
       criadoEm: f.criadoEm || agora(),
     }),
     pagamentos: (g) => ({

@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=9" />
-  <link rel="stylesheet" href="css/financas.css?v=9" />
+  <link rel="stylesheet" href="css/style.css?v=10" />
+  <link rel="stylesheet" href="css/financas.css?v=10" />
 </head>
 <body class="is-locked">
   <!-- Tela de login -->
@@ -177,6 +177,7 @@
       </div>
       <footer class="modal__foot">
         <button type="button" class="btn btn--ghost" data-action="excluir-fixa" id="btnExcluirFixa" hidden>Excluir</button>
+        <button type="button" class="btn btn--ghost" id="btnReajusteFixa" hidden>Novo valor…</button>
         <span class="grow"></span>
         <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
         <button type="submit" class="btn btn--primary">Salvar</button>
@@ -452,6 +453,28 @@
     </div>
   </dialog>
 
+  <!-- Modal: novo valor de uma despesa fixa (aumento) -->
+  <dialog class="modal modal--sm" id="dlgReajuste" aria-labelledby="dlgReajusteTitle">
+    <form method="dialog" class="modal__box" id="formReajuste" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgReajusteTitle">Novo valor</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <input type="hidden" name="fixaId" />
+        <p class="muted" id="reajusteInfo"></p>
+        <label class="f"><span>Novo valor (R$)</span><input name="valor" inputmode="decimal" class="input-valor" autocomplete="off" /></label>
+        <label class="f"><span>Vale a partir de</span><select name="mes"></select></label>
+        <p class="note" id="reajusteResumo" hidden></p>
+        <div id="reajusteHistorico"></div>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar novo valor</button>
+      </footer>
+    </form>
+  </dialog>
+
   <!-- Modal: confirmação -->
   <dialog class="modal modal--sm" id="dlgConfirm">
     <form method="dialog" class="modal__box">
@@ -497,27 +520,27 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <div class="loading" id="loading" hidden><span class="spinner"></span></div>
 
-  <script src="js/store.js?v=9"></script>
-  <script src="js/planilha-xlsx.js?v=9"></script>
+  <script src="js/store.js?v=10"></script>
+  <script src="js/planilha-xlsx.js?v=10"></script>
   <!-- Sistema dividido por assunto (a ordem importa: 90-eventos.js por último) -->
-  <script src="js/app/00-base.js?v=9"></script>
-  <script src="js/app/01-login.js?v=9"></script>
-  <script src="js/app/02-rotas.js?v=9"></script>
-  <script src="js/app/10-fechamento.js?v=9"></script>
-  <script src="js/app/11-inicio.js?v=9"></script>
-  <script src="js/app/12-ano.js?v=9"></script>
-  <script src="js/app/13-meses.js?v=9"></script>
-  <script src="js/app/14-ajustes.js?v=9"></script>
-  <script src="js/app/20-formularios.js?v=9"></script>
-  <script src="js/app/21-importar-fatura.js?v=9"></script>
-  <script src="js/app/22-importar-planilha.js?v=9"></script>
-  <script src="js/app/30-aparencia.js?v=9"></script>
-  <script src="js/app/31-link-consulta.js?v=9"></script>
-  <script src="js/app/32-limites-dividas.js?v=9"></script>
-  <script src="js/app/33-metas.js?v=9"></script>
-  <script src="js/app/34-relatorio-ir.js?v=9"></script>
-  <script src="js/app/40-dados.js?v=9"></script>
-  <script src="js/app/35-apresentacao.js?v=9"></script>
-  <script src="js/app/90-eventos.js?v=9"></script>
+  <script src="js/app/00-base.js?v=10"></script>
+  <script src="js/app/01-login.js?v=10"></script>
+  <script src="js/app/02-rotas.js?v=10"></script>
+  <script src="js/app/10-fechamento.js?v=10"></script>
+  <script src="js/app/11-inicio.js?v=10"></script>
+  <script src="js/app/12-ano.js?v=10"></script>
+  <script src="js/app/13-meses.js?v=10"></script>
+  <script src="js/app/14-ajustes.js?v=10"></script>
+  <script src="js/app/20-formularios.js?v=10"></script>
+  <script src="js/app/21-importar-fatura.js?v=10"></script>
+  <script src="js/app/22-importar-planilha.js?v=10"></script>
+  <script src="js/app/30-aparencia.js?v=10"></script>
+  <script src="js/app/31-link-consulta.js?v=10"></script>
+  <script src="js/app/32-limites-dividas.js?v=10"></script>
+  <script src="js/app/33-metas.js?v=10"></script>
+  <script src="js/app/34-relatorio-ir.js?v=10"></script>
+  <script src="js/app/40-dados.js?v=10"></script>
+  <script src="js/app/35-apresentacao.js?v=10"></script>
+  <script src="js/app/90-eventos.js?v=10"></script>
 </body>
 </html>
