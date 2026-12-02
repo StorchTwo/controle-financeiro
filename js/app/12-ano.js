@@ -22,6 +22,7 @@ function nomeOrigem(o) {
   if (o === "fech-total") return "Total do fechamento";
   if (o === "fech-minha") return "Minha parte do fechamento";
   if (o.startsWith("pag:")) return `Recebido de ${nomePessoa(o.slice(4))}`;
+  if (o.startsWith("fixa:")) return "Sua parte desta despesa fixa";
   return "Manual";
 }
 
@@ -34,15 +35,23 @@ function calcAno(a) {
     if (o === "fech-minha") return res(m).minha;
     if (o.startsWith("pag:")) { const pid = o.slice(4); return r2(soma(D().pagamentos.filter((g) => g.ciclo === m && g.pessoaId === pid), (g) => g.valor)); }
     if (o.startsWith("cartao:")) return res(m).faturas.get(o.slice(7)) || 0;
+    if (o.startsWith("fixa:")) return minhaParteFixa(res(m), o.slice(5));
     return 0;
   };
+  const doVoce = fixasDoVoceNoAno(a, res);
   const sec = {};
   for (const [tipo] of SECOES) {
-    const linhas = linhasAtivas(tipo).map((l) => {
+    const base = linhasAtivas(tipo).map((l) => (tipo === "fixa" && !l.origem && doVoce.porNome.has(chaveNome(l.nome)) ? { ...l, origem: `fixa:${doVoce.porNome.get(chaveNome(l.nome)).id}` } : l));
+    if (tipo === "fixa") {
+      const ligadas = new Set(base.map((l) => l.origem));
+      doVoce.lista.filter((fx) => !ligadas.has(`fixa:${fx.id}`)).forEach((fx) => base.push({
+        id: `fx:${fx.id}`, nome: fx.descricao, detalhe: detalheFixaAno(fx), cor: "", origem: `fixa:${fx.id}`, virtual: true }));
+    }
+    const linhas = base.map((l) => {
       const cel = meses.map((m) => {
         // Automático quando há lançamentos naquele mês; senão vale o valor digitado (meses antigos)
         const av = l.origem ? auto(l.origem, m) : 0;
-        if (av) return { auto: true, v: av };
+        if (av || l.virtual) return { auto: true, v: av };
         const v = Store.get("valores", `${l.id}_${m}`);
         if (v) return { auto: false, v: v.valor };
         const fx = valorFixoEm(l, m);
@@ -57,6 +66,35 @@ function calcAno(a) {
   let acc = 0;
   const acumulado = balanco.map((b) => (acc = r2(acc + b)));
   return { a, meses, sec, balanco, acumulado, total: r2(soma(balanco)) };
+}
+
+// ---------- Despesas fixas do "Você" puxadas sozinhas para o Ano ----------
+const chaveNome = (n) => String(n || "").normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+/** Sua parte de uma despesa fixa no mês (0 se não vale naquele mês ou se você não participa). */
+function minhaParteFixa(R, fixaId) {
+  const me = eu();
+  const it = me && R.itens.find((i) => i.tipo === "fixa" && i.id === fixaId);
+  return it && it.ids.includes(me.id) ? r2(it.parte) : 0;
+}
+/**
+ * Fixas em que o Você participa e que têm valor em algum mês do ano.
+ * Ficam de fora as que já entram no Ano por outra linha automática
+ * (fatura do cartão em que a fixa é cobrada, ou total/minha parte do fechamento) — para não contar duas vezes.
+ */
+function fixasDoVoceNoAno(a, res) {
+  const ativas = D().linhas.filter((l) => l.ativo && l.origem);
+  const fechamentoInteiro = ativas.some((l) => l.origem === "fech-total" || l.origem === "fech-minha");
+  const lista = fechamentoInteiro ? [] : D().fixas.filter((fx) => {
+    if (fx.cartaoId && cartao(fx.cartaoId) && ativas.some((l) => l.origem === `cartao:${fx.cartaoId}`)) return false;
+    return mesesDoAno(a).some((m) => minhaParteFixa(res(m), fx.id) > 0);
+  }).sort((x, y) => x.descricao.localeCompare(y.descricao));
+  const porNome = new Map();
+  lista.forEach((fx) => { if (!porNome.has(chaveNome(fx.descricao))) porNome.set(chaveNome(fx.descricao), fx); });
+  return { lista, porNome };
+}
+function detalheFixaAno(fx) {
+  const outros = ids(fx.participantes).filter((id) => pessoa(id) && !(eu() && eu().id === id));
+  return outros.length ? `sua parte · com ${outros.map(nomePessoa).join(", ")}` : "despesa fixa";
 }
 
 /** Mapa "chave → valor" de todos os totais, para atualizar a tela sem redesenhar a tabela. */
@@ -141,7 +179,7 @@ function telaAno() {
           ${resumoLinha("Balanço", "b", "pl-balanco")}${resumoLinha("Acumulado", "a", "pl-acumulado")}
         </tbody>
       </table></div>
-      <p class="hint planilha-dica">Clique numa célula e digite o valor (Enter desce para a linha de baixo). Dá para <b>colar direto do Excel</b> vários meses e linhas de uma vez. Células em itálico vêm sozinhas do fechamento.</p>
+      <p class="hint planilha-dica">Clique numa célula e digite o valor (Enter desce para a linha de baixo). Dá para <b>colar direto do Excel</b> vários meses e linhas de uma vez. Células em itálico vêm sozinhas do fechamento. Suas <b>despesas fixas</b> (Ajustes → Despesas fixas) entram sozinhas em <i>Saída: despesas fixas</i>, com a sua parte de cada mês.</p>
     </div>
     ${blocoGraficosAno(C)}`;
   ligarGrafico();

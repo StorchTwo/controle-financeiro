@@ -81,7 +81,7 @@ const CENARIOS = {
     await t.ev(`document.querySelector('#formLanc').requestSubmit()`);
     await new Promise((r) => setTimeout(r, 700));
     await t.ir("#/ano?a=2027", 700);
-    confere("Linha do Nubank no Ano se preenche sozinha (jan, fev, mar)", await t.ev(`[...document.querySelectorAll('.pl-auto')].map(x=>x.textContent).filter(Boolean).join('|')`), "90,00|90,00|90,00");
+    confere("Linha do Nubank no Ano se preenche sozinha (jan, fev, mar)", await t.ev(`[...document.querySelectorAll('.sec--variavel .pl-auto')].map(x=>x.textContent).filter(Boolean).join('|')`), "90,00|90,00|90,00");
   },
 
   // ------------------------------------------------------------------
@@ -318,6 +318,26 @@ const CENARIOS = {
     confere("Editar o valor de uma fixa antiga não muda os meses passados (nov = 50)", await valorEm("Academia antiga", "2026-11"), 50);
     confere("…e vale a partir deste mês (dez = 60)", await valorEm("Academia antiga", "2026-12"), 60);
     confere("…sem duplicar a fixa", await t.ev(`Store.dados.fixas.filter(f=>f.descricao==='Academia antiga').length`), 1);
+  },
+
+  // ------------------------------------------------------------------
+  async anoFixas(t) {
+    await t.entrarDoZero();
+    await t.exemplos({ ano: true });
+    const cel = (nome, m) => t.ev(`(()=>{const C=calcAno(${+m.slice(0, 4)}); const x=C.sec.fixa.linhas.find(x=>x.l.nome==='${nome}'); return x ? x.cel[${+m.slice(5) - 1}].v : 'sem linha';})()`);
+    await t.ir('#/ano?a=2026', 600);
+    confere('Netflix (só sua) aparece sozinha em despesas fixas', await t.texto('.sec--fixa'), (v) => v.includes('Netflix') && v.includes('Spotify'));
+    confere('Netflix em dezembro = R$ 44,90 (automático)', await cel('Netflix', '2026-12'), 44.9);
+    confere('Netflix vazia antes de começar (novembro)', await cel('Netflix', '2026-11'), 0);
+    confere('Aluguel já existia na planilha: puxa a sua parte em dezembro (900 ÷ 3)', await cel('Aluguel', '2026-12'), 300);
+    confere('…e os meses antigos continuam com o valor digitado', await cel('Aluguel', '2026-06'), 900);
+    confere('Não duplica o aluguel', await t.ev(`calcAno(2026).sec.fixa.linhas.filter(x=>x.l.nome==='Aluguel').length`), 1);
+    confere('2027 inteiro preenchido com a Netflix', await t.ev(`calcAno(2027).sec.fixa.linhas.find(x=>x.l.nome==='Netflix').cel.every(c=>c.v===44.9)`), true);
+    await t.shot('ano-fixas');
+    // Fixa cobrada num cartão que já tem linha no Ano: não conta duas vezes
+    await t.ev(`(async()=>{const k=await Store.salvar('cartoes',{nome:'Cartão Teste',fechamento:5,vencimento:12,ativo:true}); await ligarCartaoAoAno(k); const f=Store.dados.fixas.find(f=>f.descricao==='Spotify'); await Store.salvar('fixas',{...f,cartaoId:k.id});})()`);
+    await new Promise((r) => setTimeout(r, 500));
+    confere('Fixa no cartão fica só na linha do cartão', await cel('Spotify', '2026-12'), 'sem linha');
   },
 
   // ------------------------------------------------------------------

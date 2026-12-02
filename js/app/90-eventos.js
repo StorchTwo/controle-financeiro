@@ -207,7 +207,7 @@ function ligarEventos() {
       case "hist-modo": histModo = b.dataset.modo; render(); break;
       case "ano-hoje": ano = new Date().getFullYear(); location.hash = `#/ano?a=${ano}`; break;
       case "nova-linha": abrirLinha(null, b.dataset.tipo || "variavel"); break;
-      case "editar-linha": abrirLinha(Store.get("linhas", id)); break;
+      case "editar-linha": if (id.startsWith("fx:")) abrirFixa(Store.get("fixas", id.slice(3))); else abrirLinha(Store.get("linhas", id)); break;
       case "exemplo-ano": exemploAno(!!b.dataset.valores); break;
       case "exportar-ano": exportarCsvAno(); break;
       case "novo-cartao": abrirCartao(); break;
