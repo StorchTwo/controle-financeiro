@@ -337,7 +337,9 @@ const CENARIOS = {
     // Fixa cobrada num cartão que já tem linha no Ano: não conta duas vezes
     await t.ev(`(async()=>{const k=await Store.salvar('cartoes',{nome:'Cartão Teste',fechamento:5,vencimento:12,ativo:true}); await ligarCartaoAoAno(k); const f=Store.dados.fixas.find(f=>f.descricao==='Spotify'); await Store.salvar('fixas',{...f,cartaoId:k.id});})()`);
     await new Promise((r) => setTimeout(r, 500));
-    confere('Fixa no cartão fica só na linha do cartão', await cel('Spotify', '2026-12'), 'sem linha');
+    confere('Fixa cobrada no cartão também entra em despesas fixas', await cel('Spotify', '2026-12'), 21.9);
+    confere('…e sai da linha do cartão (não conta duas vezes)', await t.ev(`(()=>{const C=calcAno(2026); const x=C.sec.variavel.linhas.find(x=>x.l.nome==='Cartão Teste'); return x.cel[11].v||0;})()`), 0);
+    confere('Total do mês não muda por mudar a fixa de cartão', await t.ev(`calcAno(2026).sec.fixa.porMes[11]`), 486.79); // 300 + 40 + 44,90 + 49,99 + 21,90 + Água digitada 30
   },
 
   // ------------------------------------------------------------------

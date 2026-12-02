@@ -302,7 +302,7 @@ Em **Fechamento → Lançamentos → Importar fatura**:
 - **Despesas fixas automáticas:** toda despesa fixa em que o **Você** participa entra sozinha em **Saída: despesas fixas**, com a sua parte de cada mês (inclusive os novos valores).
   - Se já existe uma linha com o mesmo nome (ex.: "Aluguel"), ela passa a puxar o valor. Os meses sem a fixa continuam com o que você digitou.
   - Clicar no nome abre a despesa fixa para editar.
-  - Para não contar duas vezes, fica de fora a fixa cobrada num cartão que já tem linha no Ano, e todas elas quando existe uma linha "Total do fechamento" ou "Minha parte do fechamento".
+  - Entram **todas**, inclusive as cobradas num cartão. Para não contar duas vezes, as linhas automáticas de cartão e de fechamento descontam essas fixas (ficam só com os gastos variáveis).
 - **Exemplo:** **Carregar exemplo do ano** preenche o ano aberto com os valores da imagem.
 - **Exportar CSV:** o ano inteiro sai no mesmo formato da planilha.
 

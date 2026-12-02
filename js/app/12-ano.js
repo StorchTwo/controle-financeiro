@@ -18,7 +18,7 @@ const fmtN = (v) => (v ? r2(v).toLocaleString("pt-BR", { minimumFractionDigits: 
 const linhasAtivas = (tipo) => D().linhas.filter((l) => l.tipo === tipo && l.ativo).sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome));
 
 function nomeOrigem(o) {
-  if (o.startsWith("cartao:")) return `Fatura do ${nomeCartao(cartao(o.slice(7)))}`;
+  if (o.startsWith("cartao:")) return `Fatura do ${nomeCartao(cartao(o.slice(7)))} (sem as suas despesas fixas)`;
   if (o === "fech-total") return "Total do fechamento";
   if (o === "fech-minha") return "Minha parte do fechamento";
   if (o.startsWith("pag:")) return `Recebido de ${nomePessoa(o.slice(4))}`;
@@ -30,11 +30,14 @@ function calcAno(a) {
   const meses = mesesDoAno(a);
   const cache = new Map();
   const res = (m) => { if (!cache.has(m)) cache.set(m, resumo(m)); return cache.get(m); };
+  // Fixas do Você no mês: já entram em "Saída: despesas fixas", então saem das linhas de cartão/fechamento
+  const me = eu();
+  const minhasFixas = (m) => res(m).itens.filter((i) => i.tipo === "fixa" && me && i.ids.includes(me.id));
   const auto = (o, m) => {
-    if (o === "fech-total") return res(m).total;
-    if (o === "fech-minha") return res(m).minha;
+    if (o === "fech-total") return r2(res(m).total - soma(minhasFixas(m), (i) => i.valor));
+    if (o === "fech-minha") return r2(res(m).minha - soma(minhasFixas(m), (i) => i.parte));
     if (o.startsWith("pag:")) { const pid = o.slice(4); return r2(soma(D().pagamentos.filter((g) => g.ciclo === m && g.pessoaId === pid), (g) => g.valor)); }
-    if (o.startsWith("cartao:")) return res(m).faturas.get(o.slice(7)) || 0;
+    if (o.startsWith("cartao:")) { const k = o.slice(7); return r2((res(m).faturas.get(k) || 0) - soma(minhasFixas(m).filter((i) => i.cartaoId === k), (i) => i.valor)); }
     if (o.startsWith("fixa:")) return minhaParteFixa(res(m), o.slice(5));
     return 0;
   };
@@ -77,17 +80,12 @@ function minhaParteFixa(R, fixaId) {
   return it && it.ids.includes(me.id) ? r2(it.parte) : 0;
 }
 /**
- * Fixas em que o Você participa e que têm valor em algum mês do ano.
- * Ficam de fora as que já entram no Ano por outra linha automática
- * (fatura do cartão em que a fixa é cobrada, ou total/minha parte do fechamento) — para não contar duas vezes.
+ * Todas as fixas em que o Você participa e que têm valor em algum mês do ano.
+ * Para não contar duas vezes, as linhas automáticas de cartão e de fechamento descontam essas fixas (ver calcAno).
  */
 function fixasDoVoceNoAno(a, res) {
-  const ativas = D().linhas.filter((l) => l.ativo && l.origem);
-  const fechamentoInteiro = ativas.some((l) => l.origem === "fech-total" || l.origem === "fech-minha");
-  const lista = fechamentoInteiro ? [] : D().fixas.filter((fx) => {
-    if (fx.cartaoId && cartao(fx.cartaoId) && ativas.some((l) => l.origem === `cartao:${fx.cartaoId}`)) return false;
-    return mesesDoAno(a).some((m) => minhaParteFixa(res(m), fx.id) > 0);
-  }).sort((x, y) => x.descricao.localeCompare(y.descricao));
+  const lista = D().fixas.filter((fx) => mesesDoAno(a).some((m) => minhaParteFixa(res(m), fx.id) > 0))
+    .sort((x, y) => x.descricao.localeCompare(y.descricao));
   const porNome = new Map();
   lista.forEach((fx) => { if (!porNome.has(chaveNome(fx.descricao))) porNome.set(chaveNome(fx.descricao), fx); });
   return { lista, porNome };
