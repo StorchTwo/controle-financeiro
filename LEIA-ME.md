@@ -28,6 +28,7 @@ Minhas Financias/
 │   ├── 10-fechamento.js      Fechamento (por pessoa, lançamentos, pessoa, histórico)
 │   ├── 11-inicio.js          Início
 │   ├── 12-ano.js             Ano (planilha anual, gráficos, celular)
+│   ├── 13-meses.js           Meses (o ano inteiro, mês a mês, com tudo cadastrado)
 │   ├── 14-ajustes.js         Ajustes, despesas fixas e cartões
 │   ├── 20-formularios.js     novo gasto, fixa, pessoa, pagamento, cobrança
 │   ├── 21-importar-fatura.js importar fatura do banco (CSV)
@@ -101,6 +102,23 @@ O App da Web já está implantado e o endereço está em `URL_PADRAO`, no começ
 - **Ano:** a planilha de controle anual.
 - **Ajustes:** cartões, pessoas, despesas fixas, chave Pix, backup e conexão.
 - **👁 (no topo de cada tela):** esconde os valores, para mostrar a tela para alguém.
+
+## Meses: tudo o que está cadastrado no ano
+
+O item **Meses**, no menu principal e no menu de baixo do celular, mostra os **12 meses do ano lado a lado**.
+
+- **Cada mês mostra:**
+  - o total;
+  - quantos lançamentos tem;
+  - a sua parte;
+  - quanto entrou (da planilha do ano);
+  - o que falta receber;
+  - as 3 maiores categorias.
+- **Como abrir:** toque num mês para ver **tudo o que está cadastrado nele**. Fica separado em contas da casa, parcelas de compras anteriores, despesas fixas, gastos do mês e pagamentos recebidos.
+- **Editar:** toque num gasto para editá-lo.
+- **Abrir todos os meses:** mostra a lista do ano inteiro de uma vez.
+- **Filtros:** busca, pessoa, cartão e categoria valem para o ano todo. Por exemplo, "tudo do Bruno em 2026" ou "todo o mercado do ano".
+- **Outros anos:** use ‹ 2026 ›. Meses futuros que já têm parcelas ou fixas aparecem como **já previsto**.
 
 ## Apresentação de primeiro uso
 

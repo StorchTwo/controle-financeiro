@@ -116,6 +116,16 @@ function ligarEventos() {
 
   // Delegação de cliques
   document.addEventListener("click", async (e) => {
+    const abrirMes = e.target.closest("[data-mes-abrir]");
+    if (abrirMes) {
+      const c = abrirMes.dataset.mesAbrir;
+      if (mesesAbertos.has(c)) mesesAbertos.delete(c); else mesesAbertos.add(c);
+      telaMeses();
+      if (mesesAbertos.has(c)) { const el = document.getElementById("mes-" + c); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      return;
+    }
+    const navMeses = e.target.closest("[data-ano-meses]");
+    if (navMeses) { ano += +navMeses.dataset.anoMeses; location.hash = `#/meses?a=${ano}`; return; }
     const navIR = e.target.closest("[data-ano-ir]");
     if (navIR) { ano += +navIR.dataset.anoIr; location.hash = `#/ir?a=${ano}`; return; }
     const navMes = e.target.closest("[data-ano-mes]");
@@ -202,6 +212,15 @@ function ligarEventos() {
       case "limpar-filtros": Object.assign(filtros, { busca: "", pessoa: "", categoria: "", tipo: "", cartao: "" }); render(); break;
       case "link-pessoa": abrirLinkPessoa(pid); break;
       case "apresentacao": abrirApresentacao(); break;
+      case "meses-ano-hoje": ano = new Date().getFullYear(); location.hash = `#/meses?a=${ano}`; break;
+      case "meses-limpar": Object.assign(filtrosMeses, { busca: "", pessoa: "", cartao: "", categoria: "" }); telaMeses(); break;
+      case "meses-abrir-todos": {
+        const comItens = mesesDoAno(ano).filter((c) => itensFiltradosMes(resumo(c)).length);
+        mesesAbertos = mesesAbertos.size >= comItens.length && comItens.length ? new Set() : new Set(comItens);
+        telaMeses();
+        break;
+      }
+      case "meses-novo": ciclo = b.dataset.c; abrirLanc(); break;
       case "nova-meta": abrirMeta(); break;
       case "editar-meta": abrirMeta(Store.get("metas", id)); break;
       case "guardar-meta": abrirAporte(id); break;

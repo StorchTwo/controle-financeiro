@@ -253,6 +253,37 @@ const CENARIOS = {
   },
 
   // ------------------------------------------------------------------
+  async meses(t) {
+    await t.entrarDoZero();
+    await t.exemplos({ ano: true });
+    confere("Menu tem o item Meses", await t.ev(`!!document.querySelector('.menu a[data-route=meses]')`), true);
+    await t.clicar(".menu a[data-route=meses]", 800);
+    confere("Mostra os 12 meses", await t.ev(`document.querySelectorAll('.mes-card').length`), 12);
+    confere("Dezembro é o mês atual e já vem aberto", await t.ev(`(()=>{const c=[...document.querySelectorAll('.mes-card')][11]; return c.classList.contains('is-atual') && c.classList.contains('is-aberto');})()`), true);
+    const totalDez = await t.ev(`brl(resumo('2026-12').total)`);
+    confere("Total do cartão de dezembro = total do fechamento", await t.ev(`[...document.querySelectorAll('.mes-card')][11].querySelector('.mes-card__total').textContent`), totalDez);
+    confere("Lista de dezembro mostra todos os lançamentos", await t.ev(`document.querySelectorAll('#mes-2026-12 tbody tr').length === resumo('2026-12').itens.length`), true);
+    confere("Meses sem nada aparecem como vazios", await t.ev(`document.querySelectorAll('.mes-card.is-vazio').length`), 11);
+    await t.shot("meses");
+    await t.ev(`(()=>{const s=document.querySelector('#mPessoa'); s.value=Store.dados.pessoas.find(p=>p.nome==='Bruno').id; s.dispatchEvent(new Event('change'));})()`);
+    await new Promise((r) => setTimeout(r, 400));
+    confere("Filtro por pessoa: dezembro do Bruno = R$ 870,67", await t.ev(`[...document.querySelectorAll('.mes-card')][11].querySelector('.mes-card__total').textContent`), "R$ 870,67");
+    await t.clicar("[data-action=meses-limpar]", 300);
+    await t.clicar("[data-mes-abrir='2026-12']", 300);
+    confere("Tocar no mês aberto fecha a lista", await t.ev(`!document.querySelector('#mes-2026-12')`), true);
+    await t.clicar("[data-ano-meses='1']", 700);
+    confere("2027: janeiro já tem parcelas e fixas previstas", await t.ev(`[...document.querySelectorAll('.mes-card')][0].innerText`), (v) => /já previsto/.test(v) && /lançamentos/.test(v));
+    await t.clicar("[data-action=meses-abrir-todos]", 600);
+    confere("Abrir todos abre cada mês que tem algo", await t.ev(`document.querySelectorAll('.mes-detalhe').length === document.querySelectorAll('.mes-card:not(.is-vazio)').length`), true);
+    await t.clicar("[data-action=meses-novo]", 400);
+    confere("'+ Gasto neste mês' abre o formulário", await t.ev(`document.querySelector('#dlgLanc').open`), true);
+    await t.ev(`document.querySelector('#dlgLanc').close()`);
+    await t.tela(390, 844, true);
+    await t.ir("#/meses?a=2026", 800);
+    await t.shot("meses-celular");
+  },
+
+  // ------------------------------------------------------------------
   async ajustes(t) {
     await t.abrir("");
     await t.ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem('cf_config_v1', JSON.stringify({ modo: 'local', url: '' })); localStorage.setItem('cf_apresentacao_v1', '1'); location.reload()`);

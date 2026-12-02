@@ -16,7 +16,7 @@ function rota(aplicarCiclo = true) {
 }
 
 // Cada tela "mora" num dos 4 itens do menu
-const MENU_DE = { inicio: "inicio", fechamento: "fechamento", lancamentos: "fechamento", pessoa: "fechamento", historico: "fechamento", ano: "ano", ajustes: "ajustes", fixas: "ajustes", metas: "inicio", ir: "ano" };
+const MENU_DE = { inicio: "inicio", fechamento: "fechamento", lancamentos: "fechamento", pessoa: "fechamento", historico: "fechamento", ano: "ano", meses: "meses", ajustes: "ajustes", fixas: "ajustes", metas: "inicio", ir: "ano" };
 
 function render() {
   if (document.body.classList.contains("is-locked")) return;
@@ -24,7 +24,7 @@ function render() {
   $$(".menu a").forEach((a) => a.classList.toggle("is-active", a.dataset.route === (MENU_DE[r.nome] || "inicio")));
   $("#meCiclo").textContent = `${cartoesAtivos().length} cartões`;
   document.body.classList.toggle("is-privado", privado);
-  const telas = { inicio: telaInicio, fechamento: telaFechamento, lancamentos: telaLancamentos, pessoa: telaPessoa, fixas: telaFixas, historico: telaHistorico, ajustes: telaAjustes, ano: telaAno, metas: telaMetas, ir: telaIR };
+  const telas = { inicio: telaInicio, fechamento: telaFechamento, lancamentos: telaLancamentos, pessoa: telaPessoa, fixas: telaFixas, historico: telaHistorico, ajustes: telaAjustes, ano: telaAno, meses: telaMeses, metas: telaMetas, ir: telaIR };
   (telas[r.nome] || telaInicio)(r.id);
   atualizarDescricoes();
   agendarExtratos();

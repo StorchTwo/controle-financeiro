@@ -1,7 +1,7 @@
 // Service worker: permite instalar como app e abrir a tela mesmo com internet instável.
 // Estratégia "rede primeiro". As chamadas à planilha vão para outro domínio e não são interceptadas.
-const CACHE = "controle-financeiro-v9";
-const ARQUIVOS = ["./", "./index.html", "./css/style.css", "./css/financas.css", "./js/store.js", "./js/planilha-xlsx.js", "./js/app/00-base.js", "./js/app/01-login.js", "./js/app/02-rotas.js", "./js/app/10-fechamento.js", "./js/app/11-inicio.js", "./js/app/12-ano.js", "./js/app/14-ajustes.js", "./js/app/20-formularios.js", "./js/app/21-importar-fatura.js", "./js/app/22-importar-planilha.js", "./js/app/30-aparencia.js", "./js/app/31-link-consulta.js", "./js/app/32-limites-dividas.js", "./js/app/33-metas.js", "./js/app/34-relatorio-ir.js", "./js/app/35-apresentacao.js", "./js/app/40-dados.js", "./js/app/90-eventos.js", "./manifest.webmanifest", "./icones/icone.svg"];
+const CACHE = "controle-financeiro-v10";
+const ARQUIVOS = ["./", "./index.html", "./css/style.css", "./css/financas.css", "./js/store.js", "./js/planilha-xlsx.js", "./js/app/00-base.js", "./js/app/01-login.js", "./js/app/02-rotas.js", "./js/app/10-fechamento.js", "./js/app/11-inicio.js", "./js/app/12-ano.js", "./js/app/13-meses.js", "./js/app/14-ajustes.js", "./js/app/20-formularios.js", "./js/app/21-importar-fatura.js", "./js/app/22-importar-planilha.js", "./js/app/30-aparencia.js", "./js/app/31-link-consulta.js", "./js/app/32-limites-dividas.js", "./js/app/33-metas.js", "./js/app/34-relatorio-ir.js", "./js/app/35-apresentacao.js", "./js/app/40-dados.js", "./js/app/90-eventos.js", "./manifest.webmanifest", "./icones/icone.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
