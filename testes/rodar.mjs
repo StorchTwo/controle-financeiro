@@ -42,9 +42,23 @@ const CENARIOS = {
     await new Promise((r) => setTimeout(r, 500));
     confere("Digitar Dentista em março muda o total de fixas de março (+200)", await ler("s:fixa:2"), brl(900 + 120 + 30 + 240 + 540 + 400 + 200));
     // colar do Excel
-    await t.ev(`(()=>{const id=Store.dados.linhas.find(l=>l.nome==='Digio - Bruno').id; const i=document.querySelector('.cel[data-l="'+id+'"][data-m="2026-01"]'); const dt=new DataTransfer(); const T=String.fromCharCode(9), N=String.fromCharCode(10); dt.setData('text','R$ 10,00'+T+'20,00'+N+'30,00'+T+'40,00'+N); i.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));})()`);
+    await t.ev(`(()=>{const id=Store.dados.linhas.find(l=>l.nome==='Digio (Bruno)').id; const i=document.querySelector('.cel[data-l="'+id+'"][data-m="2026-01"]'); const dt=new DataTransfer(); const T=String.fromCharCode(9), N=String.fromCharCode(10); dt.setData('text','R$ 10,00'+T+'20,00'+N+'30,00'+T+'40,00'+N); i.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));})()`);
     await new Promise((r) => setTimeout(r, 800));
-    confere("Colar 2×2 do Excel preenche 4 células", await t.ev(`['Digio - Bruno','C6 Bank - Bruno'].map(n=>Store.dados.linhas.find(l=>l.nome===n).id).flatMap(id=>['2026-01','2026-02'].map(m=>(Store.get('valores',id+'_'+m)||{}).valor)).join(',')`), "10,20,30,40");
+    confere("Colar 2×2 do Excel preenche 4 células", await t.ev(`['Digio (Bruno)','C6 Bank (Bruno)'].map(n=>Store.dados.linhas.find(l=>l.nome===n).id).flatMap(id=>['2026-01','2026-02'].map(m=>(Store.get('valores',id+'_'+m)||{}).valor)).join(',')`), "10,20,30,40");
+    // Ano espelha os cartões de Ajustes
+    await t.ev(`(async()=>{
+      const k=Store.dados.cartoes.find(k=>k.nome==='Nubank'); await Store.salvar('cartoes',{...k,nome:'Nubank Roxo'});
+      await Store.salvar('linhas',{tipo:'variavel',nome:'Cartão Velho',detalhe:'fecha 01 · vence 13',origem:'',cor:'',ativo:true,ordem:99});
+      await Store.salvar('linhas',{tipo:'variavel',nome:'Sodexo',detalhe:'',origem:'',cor:'',ativo:true,ordem:98});
+      await Store.salvar('cartoes',{nome:'Sodexo',titular:'Vale',fechamento:1,vencimento:5,cor:'#22c55e',ativo:true,ordem:50});
+    })()`);
+    await t.ir("#/ajustes", 300);
+    await t.ir("#/ano?a=2026", 1200);
+    const nomesVar = () => t.ev(`[...document.querySelectorAll('.sec--variavel .pl-linha span')].map(s=>s.innerText.replace(/\\s+/g,' ')).join('|')`);
+    confere("Cartão renomeado em Ajustes muda o nome no Ano (com os dias iguais aos de Ajustes)", await nomesVar(), (v) => v.startsWith("Nubank Roxo fecha dia 5 · vence dia 12|"));
+    confere("Cartão novo entra no Ano e aproveita a linha antiga de mesmo nome", await t.ev(`Store.dados.linhas.filter(l=>/^Sodexo/.test(l.nome)&&l.ativo).map(l=>l.nome+'|'+l.origem.startsWith('cartao:')).join(',')`), "Sodexo (Vale)|true");
+    confere("Linha de cartão que não existe mais (e vazia) sai do Ano", await nomesVar(), (v) => !v.includes("Cartão Velho"));
+    confere("Linhas de cartão na mesma ordem de Ajustes", await t.ev(`(()=>{const ns=[...document.querySelectorAll('.sec--variavel .pl-linha span')].map(s=>s.firstChild.textContent.trim()); const ks=cartoesAtivos().map(nomeCartao); return JSON.stringify(ns.slice(0,ks.length))===JSON.stringify(ks);})()`), true);
     // receita que se repete
     const sal = await t.ev(`Store.dados.linhas.find(l=>l.nome==='Salário').id`);
     await t.clicar(`[data-action=editar-linha][data-id="${sal}"]`, 300);

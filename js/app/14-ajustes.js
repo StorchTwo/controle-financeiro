@@ -163,17 +163,51 @@ async function salvarCartao(e) {
   render();
 }
 
-/** Garante uma linha no Ano (despesas variáveis) que puxa a fatura do cartão. */
-async function ligarCartaoAoAno(k) {
-  const origem = `cartao:${k.id}`;
-  if (D().linhas.some((l) => l.origem === origem)) return;
-  const nome = k.nome.toLowerCase();
-  const mesma = D().linhas.find((l) => l.tipo === "variavel" && !l.origem && (l.nome.toLowerCase() === nome || l.nome.toLowerCase().startsWith(nome + " ")));
-  const detalhe = `fecha ${pad(k.fechamento)} · vence ${pad(k.vencimento)}`;
-  if (mesma) await Store.salvar("linhas", { ...mesma, origem, cor: mesma.cor || k.cor, detalhe: mesma.detalhe || detalhe });
-  else await Store.salvar("linhas", { tipo: "variavel", nome: nomeCartao(k), detalhe, cor: k.cor, origem, ativo: true,
-    ordem: Math.max(0, ...D().linhas.filter((l) => l.tipo === "variavel").map((l) => l.ordem)) + 1 });
+// ==========================================================
+// Ano espelha os cartões de Ajustes: cada cartão tem sua linha em
+// "Saída: despesas variáveis", com o mesmo nome, cor, dias e ordem.
+// ==========================================================
+const detalheCartao = (k) => `fecha dia ${k.fechamento} · vence dia ${k.vencimento}${k.ativo ? "" : " · cancelado"}`;
+const nomeBase = (n) => chaveNome(String(n || "").split(/\s+[-–(]/)[0]);
+
+/** Lista as linhas que precisam mudar para o Ano ficar igual aos cartões (não grava nada). */
+function mudancasCartoesAno() {
+  const linhas = D().linhas;
+  const comValores = new Set(D().valores.map((v) => v.linhaId));
+  const cartoes = [...D().cartoes].sort((a, b) => (b.ativo - a.ativo) || a.ordem - b.ordem || a.nome.localeCompare(b.nome));
+  const usadas = new Set(), mudar = [];
+  let ordem = 0;
+  for (const k of cartoes) {
+    let l = linhas.find((x) => x.origem === `cartao:${k.id}`);
+    // Linha antiga com o mesmo começo de nome (ex.: "Bradesco" ↔ "Bradesco (Outras pessoas)")
+    if (!l && k.ativo) l = linhas.find((x) => x.tipo === "variavel" && !x.origem && !usadas.has(x.id) && nomeBase(x.nome) === nomeBase(k.nome));
+    if (!l && !k.ativo) continue;
+    const novo = { ...(l || { id: Store.uid(), tipo: "variavel", ativo: true }), tipo: "variavel", origem: `cartao:${k.id}`,
+      nome: nomeCartao(k), detalhe: detalheCartao(k), cor: k.cor || "", ordem: ++ordem };
+    if (l && !l.origem) novo.ativo = true;
+    usadas.add(novo.id);
+    if (!l || ["tipo", "origem", "nome", "detalhe", "cor", "ordem", "ativo"].some((c) => l[c] !== novo[c])) mudar.push(novo);
+  }
+  // Demais linhas de despesas variáveis vêm depois dos cartões.
+  // Linha de cartão que não existe mais em Ajustes e está vazia sai do Ano.
+  for (const l of linhas.filter((x) => x.tipo === "variavel" && !usadas.has(x.id)).sort((a, b) => a.ordem - b.ordem)) {
+    const ordemNova = ++ordem;
+    const cartaoSumiu = l.ativo && !l.origem && /fecha (dia )?\d+ · vence/.test(l.detalhe || "") && !comValores.has(l.id);
+    if (cartaoSumiu) mudar.push({ ...l, ativo: false, ordem: ordemNova });
+    else if (l.ordem !== ordemNova) mudar.push({ ...l, ordem: ordemNova });
+  }
+  return mudar;
 }
+
+/** Grava as mudanças, se houver. Devolve true quando mudou algo. */
+async function sincronizarCartoesAno() {
+  const mudar = mudancasCartoesAno();
+  if (!mudar.length) return false;
+  await Store.anexar({ linhas: mudar });
+  return true;
+}
+/** Chamado ao salvar um cartão. */
+const ligarCartaoAoAno = () => sincronizarCartoesAno();
 
 // ==========================================================
 // Novo valor de uma despesa fixa (aumento ou redução)

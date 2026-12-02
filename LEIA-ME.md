@@ -299,6 +299,7 @@ Em **Fechamento → Lançamentos → Importar fatura**:
   - **Minha parte do fechamento.**
   - **Recebido de uma pessoa:** por exemplo, a linha "Bruno" em receitas soma o que o Bruno pagou no mês pelo botão **Recebi**.
   - Essas células aparecem em itálico e não são editáveis.
+- **Cartões automáticos:** cada cartão de **Ajustes → Cartões** tem sua linha em **Saída: despesas variáveis**, com o mesmo nome, cor, dias e ordem. Criou, renomeou ou mudou a cor em Ajustes, o Ano muda junto. Excluiu o cartão, a linha sai (se tiver valores digitados, ela fica).
 - **Despesas fixas automáticas:** toda despesa fixa em que o **Você** participa entra sozinha em **Saída: despesas fixas**, com a sua parte de cada mês (inclusive os novos valores).
   - Se já existe uma linha com o mesmo nome (ex.: "Aluguel"), ela passa a puxar o valor. Os meses sem a fixa continuam com o que você digitou.
   - Clicar no nome abre a despesa fixa para editar.

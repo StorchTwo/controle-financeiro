@@ -116,7 +116,15 @@ function totaisAno(C) {
   return t;
 }
 
+let sincronizandoAno = false;
 function telaAno() {
+  // Cartões de Ajustes viram as linhas de despesas variáveis (mesmo nome, cor e ordem)
+  if (D().linhas.length && !sincronizandoAno && mudancasCartoesAno().length) {
+    sincronizandoAno = true;
+    sincronizarCartoesAno()
+      .then(() => { sincronizandoAno = false; if (location.hash.startsWith("#/ano")) telaAno(); })
+      .catch((e) => toast(e.message, true)); // se falhar, não tenta de novo até recarregar a página
+  }
   const C = calcAno(ano);
   const T = totaisAno(C);
   const hojeMes = hojeIso().slice(0, 7);

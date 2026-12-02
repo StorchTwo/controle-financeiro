@@ -92,10 +92,13 @@ function ligarEventos() {
     const usos = D().lancamentos.filter((l) => l.cartaoId === k.id).length;
     $("#dlgCartao").close();
     if (usos) return toast(`O ${k.nome} tem ${usos} gastos lançados. Para tirá-lo das listas, edite e escolha "Cancelado".`, true);
-    const ok = await confirmar("Excluir cartão?", `"${k.nome}" será removido. A linha dele no Ano continua, com os valores digitados.`);
+    const ok = await confirmar("Excluir cartão?", `"${k.nome}" será removido. A linha dele no Ano sai junto (se tiver valores digitados, ela fica, com os valores).`);
     if (!ok) return;
     await tarefa(async () => {
-      for (const l of D().linhas.filter((x) => x.origem === "cartao:" + k.id)) await Store.salvar("linhas", { ...l, origem: "" });
+      for (const l of D().linhas.filter((x) => x.origem === "cartao:" + k.id)) {
+        if (D().valores.some((v) => v.linhaId === l.id)) await Store.salvar("linhas", { ...l, origem: "" });
+        else await Store.excluir("linhas", l.id);
+      }
       await Store.excluir("cartoes", k.id);
     }, "Cartão excluído.");
     render();
