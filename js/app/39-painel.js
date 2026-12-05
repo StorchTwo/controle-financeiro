@@ -43,6 +43,53 @@ const barrasValor = (lista, total) => {
     <span>${x.ic || ""} ${esc(x.n)}</span><span class="barra__trilho barra__trilho--azul"><i style="width:${Math.max(2, (x.v / max) * 100)}%;${x.cor ? `background:${x.cor}` : ""}"></i></span><b class="num">${brl(x.v)}</b></div>`).join("")}</div>`;
 };
 
+/** Gráfico de pizza (rosca): até 6 fatias + "Outros", legenda com valor e %, destaque ao passar o mouse/tocar. */
+function graficoPizza(lista, rotulo) {
+  const tot = r2(soma(lista, (x) => x.v));
+  if (tot <= 0) return `<p class="muted">Sem gastos.</p>`;
+  const itens = lista.slice(0, 6);
+  const resto = lista.slice(6);
+  if (resto.length === 1) itens.push({ ...resto[0], outros: true });
+  else if (resto.length) itens.push({ n: `Outros (${resto.length})`, ic: "", v: soma(resto, (x) => x.v), outros: true });
+  const cx = 100, cy = 100, R = 92, r = 60;
+  const pt = (raio, t) => `${(cx + raio * Math.cos(t)).toFixed(2)},${(cy + raio * Math.sin(t)).toFixed(2)}`;
+  let ang = -Math.PI / 2;
+  const pct = (v) => (v / tot) * 100;
+  const pctFmt = (v) => `${pct(v) < 1 ? "<1" : Math.round(pct(v))}%`;
+  const fatias = itens.map((x, i) => {
+    const cls = `pz ${x.outros ? "pz--o" : `pz--${i + 1}`}`;
+    const a = (x.v / tot) * Math.PI * 2;
+    const a0 = ang, a1 = ang + a;
+    ang = a1;
+    const attrs = `class="${cls}" data-pz="${i}" tabindex="0" aria-label="${esc(x.n)}: ${brl(x.v)} (${pctFmt(x.v)})"`;
+    if (a >= Math.PI * 2 - 1e-6) return `<circle ${attrs} cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke-width="${R - r}" />`;
+    const g = a > Math.PI ? 1 : 0;
+    return `<path ${attrs} d="M${pt(R, a0)} A${R},${R} 0 ${g} 1 ${pt(R, a1)} L${pt(r, a1)} A${r},${r} 0 ${g} 0 ${pt(r, a0)} Z" />`;
+  }).join("");
+  const dados = itens.map((x) => ({ n: `${x.ic ? x.ic + " " : ""}${x.n}`, v: brl(x.v), p: pctFmt(x.v) }));
+  return `<div class="pizza" data-itens='${esc(JSON.stringify(dados))}' data-total="${esc(brl(tot))}" data-rotulo="${esc(rotulo)}">
+    <svg viewBox="0 0 200 200" role="img" aria-label="${esc(rotulo)}: ${itens.map((x) => `${esc(x.n)} ${pctFmt(x.v)}`).join(", ")}">
+      ${fatias}
+      <text class="pizza__v" x="100" y="100" text-anchor="middle">${brl(tot)}</text>
+      <text class="pizza__r" x="100" y="120" text-anchor="middle">${esc(rotulo)}</text>
+    </svg>
+    <ul class="pizza__leg">${itens.map((x, i) => `<li data-pz="${i}"><i class="pz-cor ${x.outros ? "pz--o" : `pz--${i + 1}`}"></i><span>${x.ic || ""} ${esc(x.n)}</span><b class="num">${brl(x.v)}</b><small>${pctFmt(x.v)}</small></li>`).join("")}</ul>
+  </div>`;
+}
+
+// Destaque da fatia (mouse, toque ou teclado) — mostra nome, valor e % no centro
+function destacarPizza(el, i) {
+  const box = el.closest(".pizza");
+  if (!box) return;
+  const it = JSON.parse(box.dataset.itens)[i];
+  box.classList.toggle("is-ativo", i !== null);
+  $$("[data-pz]", box).forEach((s) => s.classList.toggle("on", i !== null && s.dataset.pz === String(i)));
+  $(".pizza__v", box).textContent = it ? it.v : box.dataset.total;
+  $(".pizza__r", box).textContent = it ? `${it.n.length > 22 ? it.n.slice(0, 21) + "…" : it.n} · ${it.p}` : box.dataset.rotulo;
+}
+["mouseover", "focusin"].forEach((ev) => document.addEventListener(ev, (e) => { const s = e.target.closest && e.target.closest(".pizza [data-pz]"); if (s) destacarPizza(s, +s.dataset.pz); }));
+["mouseout", "focusout"].forEach((ev) => document.addEventListener(ev, (e) => { const s = e.target.closest && e.target.closest(".pizza [data-pz]"); if (s && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".pizza [data-pz]"))) destacarPizza(s, null); }));
+
 // ==========================================================
 // Painel (dashboard)
 // ==========================================================
@@ -97,6 +144,10 @@ function telaPainel() {
       <div class="card__head"><div><h2>Entradas × saídas por mês</h2><p>${C ? `Melhor mês: <b>${cap(MESES[melhorMes])}</b> (sobrou ${brl(C.balanco[melhorMes])})` : "Saídas = sua parte nos fechamentos (cadastre o Ano para ver as receitas)"}</p></div></div>
       <div class="card__body">${graficoDuplo(MESES_C, receitas, saidas, ["Entradas", "Saídas"], meses.map((m, i) => `${nomeCiclo(m)}<br>Entradas <b>${brl(receitas[i])}</b><br>Saídas <b>${brl(saidas[i])}</b><br>Balanço <b>${brl(receitas[i] - saidas[i])}</b>`))}</div>
     </div>
+    <section class="grid-2 grid-2--igual">
+      <div class="card"><div class="card__head"><div><h2>Para onde foi o dinheiro</h2><p>Divisão dos gastos de ${a} por categoria</p></div></div><div class="card__body">${graficoPizza(cats, "gastos no ano")}</div></div>
+      <div class="card"><div class="card__head"><div><h2>Por forma de pagamento</h2><p>Quanto de cada cartão (e fora do cartão)</p></div></div><div class="card__body">${graficoPizza(cartoes, "gastos no ano")}</div></div>
+    </section>
     <section class="grid-2 grid-2--igual">
       <div class="card"><div class="card__head"><div><h2>Gastos por categoria</h2><p>Total do ano: ${brl(totalGastos)}</p></div></div><div class="card__body">${cats.length ? barrasValor(cats.slice(0, 10), totalGastos) : `<p class="muted">Sem gastos.</p>`}</div></div>
       <div class="card"><div class="card__head"><div><h2>Gastos por cartão</h2><p>Quanto passou em cada cartão no ano</p></div></div><div class="card__body">${cartoes.length ? barrasValor(cartoes, totalGastos) : `<p class="muted">Sem gastos.</p>`}</div></div>

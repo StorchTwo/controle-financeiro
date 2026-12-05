@@ -672,3 +672,27 @@ a.fatura__link:hover b { color: var(--accent); }
 .puxar-item__txt small { color: var(--muted); font-size: 12px; }
 .puxar-item > .num { white-space: nowrap; }
 @media (max-width: 520px) { .puxar-filtros { grid-template-columns: 1fr; } }
+
+/* Gráfico de pizza (rosca) do Painel — paleta categórica em ordem fixa; "Outros" em cinza */
+.pizza { --pz1:#257de0; --pz2:#f47230; --pz3:#00b894; --pz4:#f2a600; --pz5:#ee7fac; --pz6:#008a17; --pzo:#a3aab5;
+  display: grid; grid-template-columns: minmax(140px, 180px) 1fr; gap: 16px; align-items: center; }
+@media (prefers-color-scheme: dark) { .pizza { --pz1:#338ced; --pz2:#e76624; --pz3:#00a888; --pz4:#d28e05; --pz5:#e24d8b; --pz6:#0aac23; --pzo:#5b6474; } }
+.pizza svg { width: 100%; height: auto; overflow: visible; }
+.pizza .pz { stroke: var(--surface); stroke-width: 2; cursor: pointer; transition: opacity .15s, transform .15s; transform-origin: 100px 100px; outline: none; }
+.pizza circle.pz { stroke-width: 32; fill: none; }
+.pz--1 { fill: var(--pz1); } .pz--2 { fill: var(--pz2); } .pz--3 { fill: var(--pz3); } .pz--4 { fill: var(--pz4); } .pz--5 { fill: var(--pz5); } .pz--6 { fill: var(--pz6); } .pz--o { fill: var(--pzo); }
+.pizza circle.pz--1 { stroke: var(--pz1); } .pizza circle.pz--2 { stroke: var(--pz2); } .pizza circle.pz--3 { stroke: var(--pz3); } .pizza circle.pz--4 { stroke: var(--pz4); } .pizza circle.pz--5 { stroke: var(--pz5); } .pizza circle.pz--6 { stroke: var(--pz6); } .pizza circle.pz--o { stroke: var(--pzo); }
+.pizza.is-ativo .pz:not(.on) { opacity: .35; }
+.pizza .pz.on { transform: scale(1.04); }
+.pizza .pz:focus-visible { opacity: 1; stroke: var(--text); }
+.pizza__v { font-size: 17px; font-weight: 700; fill: var(--text); font-variant-numeric: tabular-nums; }
+.pizza__r { font-size: 10.5px; fill: var(--muted); }
+.pizza__leg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pizza__leg li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 38px; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; cursor: default; font-size: 13.5px; }
+.pizza__leg li span { line-height: 1.25; overflow-wrap: anywhere; }
+.pizza__leg li small { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.pizza__leg li.on { background: var(--surface-2); }
+.pizza.is-ativo .pizza__leg li:not(.on) { opacity: .5; }
+.pz-cor { width: 12px; height: 12px; border-radius: 3px; display: block; }
+.pz-cor.pz--1 { background: var(--pz1); } .pz-cor.pz--2 { background: var(--pz2); } .pz-cor.pz--3 { background: var(--pz3); } .pz-cor.pz--4 { background: var(--pz4); } .pz-cor.pz--5 { background: var(--pz5); } .pz-cor.pz--6 { background: var(--pz6); } .pz-cor.pz--o { background: var(--pzo); }
+@media (max-width: 560px) { .pizza { grid-template-columns: 1fr; } .pizza svg { max-width: 220px; margin: 0 auto; } }
