@@ -10,6 +10,26 @@ function ligarEventos() {
   $("#authForm").addEventListener("submit", enviarAuth);
   $("#authCfgBtn").addEventListener("click", mostrarConexao);
   $("#authCfgVoltar").addEventListener("click", () => mostrarAuth());
+  // Senha numérica: teclado na tela, só números, teclado do computador
+  $("#authForm").addEventListener("click", teclaPin);
+  $("#authForm").addEventListener("input", (e) => {
+    if (e.target.type !== "password") return;
+    const limpo = e.target.value.replace(/\D/g, "").slice(0, 12);
+    if (limpo !== e.target.value) e.target.value = limpo;
+    desenharPontos();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!document.body.classList.contains("is-locked") || $("#authPainel").hidden) return;
+    const f = $("#authForm");
+    if (!f.senha || !$(".pin-pontos", f) || document.activeElement === f.senha || e.target.closest("dialog")) return;
+    if (/^\d$/.test(e.key)) { e.preventDefault(); if (f.senha.value.length < 12) f.senha.value += e.key; desenharPontos(); }
+    else if (e.key === "Backspace") { e.preventDefault(); f.senha.value = f.senha.value.slice(0, -1); desenharPontos(); }
+    else if (e.key === "Enter") { e.preventDefault(); f.requestSubmit(); }
+  });
+  // Valores em dinheiro: vírgula e ponto automáticos
+  document.addEventListener("input", (e) => { if (e.target.classList && e.target.classList.contains("input-valor")) mascaraValor(e.target); });
+  $$(".input-valor").forEach((i) => { i.setAttribute("inputmode", "numeric"); });
+
   $("#authForm").addEventListener("click", async (e) => {
     if (e.target.id !== "authEsqueci") return;
     const ok = await confirmar("Apagar dados deste navegador?", "Sem a senha não é possível abrir os dados locais. Você pode apagar tudo e começar de novo (restaurando um backup, se tiver).", "Apagar tudo");
@@ -63,8 +83,60 @@ function ligarEventos() {
     render();
   });
 
+  $("#lancPara").addEventListener("change", (e) => {
+    // Só um nome por gasto; marca a categoria Filhos se ainda estava em Outros
+    $$("#lancPara input").forEach((i) => { if (i !== e.target) i.checked = false; });
+    if (e.target.checked && fl.categoria.value === "outros" && fl.dataset.catManual !== "1") fl.categoria.value = "filhos";
+    resumoLanc();
+  });
+  $("#btnLancEmprestimo").addEventListener("click", gastoParaEmprestimo);
+
   $("#formPessoa").addEventListener("submit", salvarPessoa);
   $("#formCartao").addEventListener("submit", salvarCartao);
+  $$("[data-tipo-cartao]").forEach((b) => b.addEventListener("click", () => tipoCartaoForm(b.dataset.tipoCartao)));
+  // Empréstimos, investimentos, receita, busca, grupo
+  $("#formEmprestimo").addEventListener("submit", salvarEmprestimo);
+  $("#btnExcluirEmprestimo").addEventListener("click", async () => {
+    const em = Store.get("emprestimos", $("#formEmprestimo").id.value);
+    if (!em) return;
+    $("#dlgEmprestimo").close();
+    if (!(await confirmar("Excluir empréstimo?", `O empréstimo para ${em.nome} (${brl(em.valor)}) e as devoluções dele serão apagados.`))) return;
+    await tarefa(() => Store.excluir("emprestimos", em.id), "Empréstimo excluído.");
+    render();
+  });
+  $("#formDevolucao").addEventListener("submit", salvarDevolucao);
+  $("#formInvest").addEventListener("submit", salvarInvest);
+  $("#btnExcluirInvest").addEventListener("click", async () => {
+    const i = Store.get("investimentos", $("#formInvest").id.value);
+    if (!i) return;
+    $("#dlgInvest").close();
+    if (!(await confirmar("Excluir?", `"${i.nome}" e o histórico de saldos serão apagados. Para só tirar do total, edite e escolha "Encerrado".`))) return;
+    await tarefa(() => Store.excluir("investimentos", i.id), "Excluído.");
+    render();
+  });
+  $("#formSaldo").addEventListener("submit", salvarSaldo);
+  $("#formReceita").addEventListener("submit", salvarReceita);
+  $("#formReceita").addEventListener("input", resumoReceita);
+  $("#formReceita").addEventListener("change", resumoReceita);
+  $("#buscaTexto").addEventListener("input", desenharBusca);
+  $$("[data-grupo-modo]").forEach((b) => b.addEventListener("click", () => {
+    grupoModo = b.dataset.grupoModo;
+    $$("[data-grupo-modo]").forEach((x) => x.classList.toggle("is-active", x === b));
+    $("#grupoTexto").value = textoGrupo(grupoModo);
+  }));
+  $("#dlgGrupo").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-grupo]");
+    if (!b) return;
+    const txt = $("#grupoTexto").value;
+    if (b.dataset.grupo === "copiar") {
+      try { await navigator.clipboard.writeText(txt); toast("Texto copiado. Cole no grupo."); } catch { $("#grupoTexto").select(); }
+    } else window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "/" || document.body.classList.contains("is-locked") || /input|textarea|select/i.test(e.target.tagName) || document.querySelector("dialog[open]")) return;
+    e.preventDefault();
+    abrirBusca();
+  });
   $("#formReajuste").addEventListener("submit", salvarReajuste);
   $("#formReajuste").addEventListener("input", resumoReajuste);
   $("#formReajuste").addEventListener("change", resumoReajuste);
@@ -156,7 +228,16 @@ function ligarEventos() {
     const nav = e.target.closest("[data-ciclo]");
     if (nav) { ciclo = addCiclo(ciclo, +nav.dataset.ciclo); trocarCicloNaUrl(); return; }
 
-    const linha = e.target.closest("tr[data-edit]");
+    const achado = e.target.closest("[data-busca]");
+    if (achado) {
+      const t = achado.dataset.busca, oid = achado.dataset.id;
+      if (achado.closest("dialog")) achado.closest("dialog").close();
+      if (t === "emp") { location.hash = "#/emprestimos"; abrirEmprestimo(Store.get("emprestimos", oid)); }
+      else if (t === "fixa") abrirFixa(Store.get("fixas", oid));
+      else abrirLanc(Store.get("lancamentos", oid));
+      return;
+    }
+    const linha = e.target.closest("[data-edit]");
     if (linha && !e.target.closest("button, a")) {
       if (linha.dataset.edit === "fixa") abrirFixa(Store.get("fixas", linha.dataset.id));
       else abrirLanc(Store.get("lancamentos", linha.dataset.id));
@@ -179,15 +260,30 @@ function ligarEventos() {
     switch (b.dataset.action) {
       case "novo-lancamento":
         if (!D().pessoas.length) { toast("Primeiro informe seu nome ou carregue o exemplo.", true); location.hash = "#/fechamento"; return; }
-        abrirLanc(null, b.dataset.casa ? { casa: true } : {}); break;
+        abrirLanc(null, b.dataset.casa ? { casa: true } : b.dataset.para ? { para: b.dataset.para, categoria: "filhos" } : {}); break;
+      case "nova-receita": abrirReceita(); break;
+      case "buscar": abrirBusca(); break;
+      case "enviar-grupo": abrirGrupo(); break;
+      case "desfazer-recebi": desfazerRecebi(pid); break;
+      case "novo-emprestimo": abrirEmprestimo(); break;
+      case "editar-emprestimo": abrirEmprestimo(Store.get("emprestimos", id)); break;
+      case "devolucao": abrirDevolucao(id); break;
+      case "desfazer-devolucao": desfazerDevolucao(id, b.dataset.dev); break;
+      case "cobrar-emprestimo": cobrarEmprestimo(id); break;
+      case "novo-invest": abrirInvest(null, b.dataset.tipo || "investimento"); break;
+      case "editar-invest": abrirInvest(Store.get("investimentos", id)); break;
+      case "saldo-invest": abrirSaldo(id); break;
+      case "exportar-acompanhar": exportarAcompanhar(b.dataset.n); break;
+      case "ano-pago": alternarAnoPago(b.dataset.l, b.dataset.m); break;
+      case "ano-pagar-mes": alternarMesPago(+b.dataset.i); break;
       case "sair": sair(); break;
       case "ciclo-hoje": ciclo = cicloHoje(); trocarCicloNaUrl(); break;
       case "recebi": abrirPag(pid); break;
       case "whats": cobrar(pid); break;
       case "copiar": copiar(pid); break;
       case "excluir-pag": {
-        const ok = await confirmar("Excluir pagamento?", "O valor volta a constar como em aberto.");
-        if (ok) { await tarefa(() => Store.excluir("pagamentos", id), "Pagamento excluído."); render(); }
+        const ok = await confirmar("Desfazer este pagamento?", "O pagamento voltou ou foi registrado por engano? O valor volta a constar como em aberto.", "Desfazer");
+        if (ok) { await tarefa(() => Store.excluir("pagamentos", id), "Pagamento desfeito."); render(); }
         break;
       }
       case "pular-fixa": {
@@ -247,10 +343,11 @@ function ligarEventos() {
       case "esquecer-aparelho": Store.lembrar(0); toast("Pronto. A senha volta a ser pedida."); render(); break;
       case "privado": privado = !privado; localStorage.setItem("cf_privado", privado ? "1" : "0"); render(); break;
       case "fatura-paga": {
-        const c = Store.get("ciclos", ciclo) || { id: ciclo };
+        const cc = b.dataset.c || ciclo;
+        const c = Store.get("ciclos", cc) || { id: cc };
         const lista = ids(c.faturasPagas);
         const nova = lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id];
-        await tarefa(() => Store.salvar("ciclos", { ...c, id: ciclo, faturasPagas: nova.join(",") }), lista.includes(id) ? "Marcada como não paga." : "Fatura marcada como paga ✓");
+        await tarefa(() => Store.salvar("ciclos", { ...c, id: cc, faturasPagas: nova.join(",") }), lista.includes(id) ? "Marcada como não paga." : `Fatura do ${cartao(id) ? cartao(id).nome : "cartão"} marcada como paga ✓`);
         render();
         break;
       }

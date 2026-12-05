@@ -57,10 +57,11 @@ function telaAjustes() {
         <div class="card">
           <div class="card__head"><div><h2>Cartões</h2><p>Cada um com seu dia de fechamento e vencimento</p></div><button type="button" class="btn btn--primary btn--sm" data-action="novo-cartao">+ Cartão</button></div>
           <div class="card__body"><div class="list">
-            ${ks.map((k) => `<button type="button" class="list__item list__item--btn ${k.ativo ? "" : "is-off"}" data-action="editar-cartao" data-id="${k.id}" style="--k:${k.cor}">
+            ${ks.map((k) => { const u = k.ativo ? usoCartao(k) : null; return `<button type="button" class="list__item list__item--btn ${k.ativo ? "" : "is-off"}" data-action="editar-cartao" data-id="${k.id}" style="--k:${k.cor}">
               <span class="kbolha"></span>
-              <span class="grow"><b>${esc(nomeCartao(k))}</b><small>fecha dia ${k.fechamento} · vence dia ${k.vencimento}${k.ativo ? "" : " · cancelado"}</small></span>
-              <span class="muted">✎</span></button>`).join("") || `<p class="muted">Nenhum cartão. Cadastre para que cada compra caia sozinha na fatura certa.</p>`}
+              <span class="grow"><b>${ehBeneficio(k) ? "🍽️ " : ""}${esc(nomeCartao(k))}</b><small>${esc(detalheCartao(k))}</small>
+                ${u && u.limite ? `<span class="limite-cartao ${u.pct > 90 ? "is-ruim" : u.pct > 70 ? "is-atencao" : ""}"><span class="medidor medidor--sm"><i style="width:${Math.min(100, u.pct)}%"></i></span><small>${ehBeneficio(k) ? "usado no mês" : "usado"} ${brl(u.usado)} de ${brl(u.limite)} · <b>disponível ${brl(u.livre)}</b></small></span>` : ""}</span>
+              <span class="muted">✎</span></button>`; }).join("") || `<p class="muted">Nenhum cartão. Cadastre para que cada compra caia sozinha na fatura certa.</p>`}
           </div></div>
         </div>
         <div class="card">
@@ -94,6 +95,13 @@ function telaAjustes() {
             <div><button class="btn btn--primary">Salvar</button></div>
           </div>
         </form>
+        <form class="card" id="formAcompanhar">
+          <div class="card__head"><div><h2>👶 Acompanhar gastos de</h2><p>Ex.: seu filho. No novo gasto aparece um botão com o nome, e tudo soma mês a mês e no ano.</p></div></div>
+          <div class="card__body stack">
+            <label class="f"><span>Nomes (separe com vírgula)</span><input name="acompanhar" value="${esc(listaAcompanhar().join(", "))}" placeholder="Ex.: Thomas Issac" autocomplete="off" /></label>
+            <div class="row-btns"><button class="btn btn--primary">Salvar</button>${listaAcompanhar().map((n) => `<a class="btn btn--ghost" href="#/acompanhar?n=${encodeURIComponent(n)}">Ver gastos de ${esc(n.split(" ")[0])}</a>`).join("")}</div>
+          </div>
+        </form>
         <div class="card">
           <div class="card__head"><h2>Dados e backup</h2></div>
           <div class="card__body stack">
@@ -125,6 +133,12 @@ function telaAjustes() {
     e.preventDefault();
     await tarefa(() => Store.salvar("ajustes", { ...Store.ajustes, id: "geral", pix: e.target.pix.value.trim() }), "Salvo.");
   });
+  $("#formAcompanhar").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nomes = e.target.acompanhar.value.split(",").map((x) => x.trim()).filter(Boolean);
+    await tarefa(() => Store.salvar("ajustes", { ...Store.ajustes, id: "geral", acompanhar: nomes.length ? nomes.join(",") : "-" }), "Salvo.");
+    render();
+  });
 }
 
 // ==========================================================
@@ -133,13 +147,16 @@ function telaAjustes() {
 function abrirCartao(k = null) {
   const f = $("#formCartao");
   f.reset();
-  k = k || { fechamento: "", vencimento: "", cor: "#1d4ed8", ativo: true };
+  k = k || { fechamento: "", vencimento: "", cor: "#1d4ed8", ativo: true, tipo: "credito" };
   $("#dlgCartaoTitle").textContent = k.id ? "Editar cartão" : "Novo cartão";
   f.id.value = k.id || "";
   f.nome.value = k.nome || "";
   f.titular.value = k.titular || "";
   f.fechamento.value = k.fechamento || "";
   f.vencimento.value = k.vencimento || "";
+  f.limite.value = k.limite ? valorInput(k.limite) : "";
+  f.saldoMensal.value = k.saldoMensal ? valorInput(k.saldoMensal) : "";
+  tipoCartaoForm(k.tipo || (/sodexo|pluxee|alelo|\bvr\b|\bva\b|ticket|flash|caju|benef/i.test(k.nome || "") ? "beneficio" : "credito"));
   f.cor.value = k.cor || "#1d4ed8";
   f.ativo.value = String(k.ativo !== false);
   $("#btnExcluirCartao").hidden = !k.id;
@@ -147,16 +164,42 @@ function abrirCartao(k = null) {
   if (!k.id) setTimeout(() => f.nome.focus(), 50);
 }
 
+/** Mostra os campos de cartão de crédito ou de benefício */
+function tipoCartaoForm(tipo) {
+  const f = $("#formCartao");
+  f.tipo.value = tipo;
+  $$("[data-tipo-cartao]", f).forEach((b) => b.classList.toggle("is-active", b.dataset.tipoCartao === tipo));
+  $$(".so-credito", f).forEach((el) => { el.hidden = tipo !== "credito"; });
+  $$(".so-beneficio", f).forEach((el) => { el.hidden = tipo !== "beneficio"; });
+}
+
 async function salvarCartao(e) {
   e.preventDefault();
   const f = e.target;
-  const fe = parseInt(f.fechamento.value, 10), ve = parseInt(f.vencimento.value, 10);
+  const beneficio = f.tipo.value === "beneficio";
+  let fe = parseInt(f.fechamento.value, 10), ve = parseInt(f.vencimento.value, 10);
   if (!f.nome.value.trim()) return toast("Informe o nome do cartão.", true);
-  if (!(fe >= 1 && fe <= 31) || !(ve >= 1 && ve <= 31)) return toast("Informe os dias de fechamento e vencimento (1 a 31).", true);
+  if (beneficio) { fe = fe || 1; ve = ve || 1; }
+  else if (!(fe >= 1 && fe <= 31) || !(ve >= 1 && ve <= 31)) return toast("Informe os dias de fechamento e vencimento (1 a 31).", true);
   const existe = f.id.value ? cartao(f.id.value) : null;
+  const novo = { ...(existe || {}), id: f.id.value || undefined, nome: f.nome.value.trim(), titular: f.titular.value.trim(),
+    fechamento: fe, vencimento: ve, cor: f.cor.value, ativo: f.ativo.value === "true", ordem: existe ? existe.ordem : D().cartoes.length + 1,
+    tipo: beneficio ? "beneficio" : "credito", limite: beneficio ? null : parseValor(f.limite.value), saldoMensal: beneficio ? parseValor(f.saldoMensal.value) : null };
+  // Mudou os dias ou o tipo? Os gastos deste mês em diante vão para a fatura certa (os meses passados ficam como estão)
+  const mudar = [];
+  if (existe && (existe.fechamento !== fe || existe.vencimento !== ve || existe.tipo !== novo.tipo)) {
+    const hoje = cicloHoje();
+    for (const l of D().lancamentos.filter((x) => x.cartaoId === existe.id && x.data && x.ciclo >= hoje)) {
+      if (l.ciclo !== addCiclo(cicloDaData(l.data, existe.id), l.parcelaInicial - 1)) continue; // escolhida à mão
+      mudar.push(l);
+    }
+  }
   await tarefa(async () => {
-    const k = await Store.salvar("cartoes", { ...(existe || {}), id: f.id.value || undefined, nome: f.nome.value.trim(), titular: f.titular.value.trim(),
-      fechamento: fe, vencimento: ve, cor: f.cor.value, ativo: f.ativo.value === "true", ordem: existe ? existe.ordem : D().cartoes.length + 1 });
+    const k = await Store.salvar("cartoes", novo);
+    if (mudar.length) {
+      const atual = mudar.map((l) => ({ ...l, ciclo: addCiclo(cicloDaData(l.data, k.id), l.parcelaInicial - 1) })).filter((l, i) => l.ciclo !== mudar[i].ciclo);
+      if (atual.length) await Store.anexar({ lancamentos: atual });
+    }
     await ligarCartaoAoAno(k);
   }, "Cartão salvo.");
   $("#dlgCartao").close();
@@ -167,7 +210,7 @@ async function salvarCartao(e) {
 // Ano espelha os cartões de Ajustes: cada cartão tem sua linha em
 // "Saída: despesas variáveis", com o mesmo nome, cor, dias e ordem.
 // ==========================================================
-const detalheCartao = (k) => `fecha dia ${k.fechamento} · vence dia ${k.vencimento}${k.ativo ? "" : " · cancelado"}`;
+const detalheCartao = (k) => (ehBeneficio(k) ? `benefício${k.saldoMensal ? ` · ${brl(k.saldoMensal)}/mês` : ""}` : `fecha dia ${k.fechamento} · vence dia ${k.vencimento}${k.limite ? ` · limite ${brl(k.limite)}` : ""}`) + (k.ativo ? "" : " · cancelado");
 const nomeBase = (n) => chaveNome(String(n || "").split(/\s+[-–(]/)[0]);
 
 /** Lista as linhas que precisam mudar para o Ano ficar igual aos cartões (não grava nada). */

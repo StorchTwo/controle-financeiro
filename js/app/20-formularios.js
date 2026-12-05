@@ -28,9 +28,18 @@ function opcoesCartao(sel, atual, rotuloSem = "Sem cartão (Pix, dinheiro, débi
   const lista = cartoesAtivos();
   const k = cartao(atual);
   if (k && !lista.includes(k)) lista.push(k);
-  sel.innerHTML = lista.map((x) => `<option value="${x.id}">💳 ${esc(nomeCartao(x))} — fecha dia ${x.fechamento}</option>`).join("") + `<option value="">${rotuloSem}</option>`;
+  sel.innerHTML = lista.map((x) => `<option value="${x.id}">${ehBeneficio(x) ? `🍽️ ${esc(nomeCartao(x))} — benefício` : `💳 ${esc(nomeCartao(x))} — fecha dia ${x.fechamento} · vence dia ${x.vencimento}`}</option>`).join("") + `<option value="">${rotuloSem}</option>`;
   sel.value = k ? k.id : "";
 }
+
+/** Botões "Gasto de: Thomas Issac" (nomes acompanhados) */
+function pickerPara(atual) {
+  const nomes = listaAcompanhar();
+  if (atual && !nomes.includes(atual)) nomes.push(atual);
+  $("#lancParaCampo").hidden = !nomes.length;
+  $("#lancPara").innerHTML = nomes.map((n) => `<label class="para-chip"><input type="checkbox" name="para" value="${esc(n)}" ${n === atual ? "checked" : ""} /><span>👶 ${esc(n)}</span></label>`).join("");
+}
+const paraEscolhido = () => { const i = $("#lancPara input:checked"); return i ? i.value : ""; };
 
 function opcoesParcelas(sel, n) {
   const max = Math.max(24, n || 1);
@@ -65,7 +74,9 @@ function abrirLanc(l = null, extra = {}) {
   f.casa.checked = !!l.casa;
   f.obs.value = l.obs || "";
   pickerPessoas($("#lancPessoas"), ids(l.participantes));
+  pickerPara(l.para || "");
   $("#btnExcluirLanc").hidden = novo;
+  $("#btnLancEmprestimo").hidden = novo;
   // Abre "Mais opções" se o gasto usa alguma delas
   $("#lancMais").open = !novo && (l.casa || (l.valor || 0) < 0 || l.parcelaInicial > 1 || !!l.obs || f.dataset.cicloManual === "1");
   resumoLanc();
@@ -91,14 +102,22 @@ function resumoLanc() {
   const kc = cartao(f.cartaoId.value);
   $("#lblValor").textContent = n > 1 ? "Valor de cada parcela (R$) *" : "Valor (R$) *";
   const partes = [];
+  if (kc && !ehBeneficio(kc) && f.ciclo.value) {
+    const venc = vencimentoFatura(kc, f.ciclo.value), fecha = fechamentoFatura(kc, f.ciclo.value);
+    const d = f.data.value;
+    const jaFechou = d && f.dataset.cicloManual !== "1" && +d.slice(8) >= Math.min(kc.fechamento, diasNoMes(d.slice(0, 7)));
+    partes.push(`💳 Fatura do <b>${esc(kc.nome)}</b> que fecha em <b>${dataCurta(fecha)}</b> e vence em <b>${dataBr(venc)}</b>.${jaFechou && Math.max(0, parseInt(f.pagas.value, 10) || 0) === 0 ? ` Como a compra foi no dia ${kc.fechamento} ou depois, a fatura do mês já tinha fechado.` : ""}`);
+  }
   if (v) {
-    const onde = kc ? `na fatura do <b>${esc(kc.nome)}</b> de <b>${MESES[+f.ciclo.value.slice(5) - 1]}</b>` : `em <b>${MESES[+f.ciclo.value.slice(5) - 1]}</b>`;
+    const mesTxt = `<b>${MESES[+f.ciclo.value.slice(5) - 1]}</b>`;
+    const onde = kc && ehBeneficio(kc) ? `no benefício <b>${esc(kc.nome)}</b> de ${mesTxt}` : `no fechamento de ${mesTxt}`;
     if (n > 1) partes.push(`${n}× de ${brl(v)} = <b>${brl(v * n)}</b>. Parcela ${k}/${n} entra ${onde}; a última, em <b>${curtoCiclo(addCiclo(f.ciclo.value, n - k))}</b>.`);
     else partes.push(`Entra ${onde}.`);
     if (quem.length > 1) partes.push(`Cada um dos ${quem.length} paga <b>${brl(v / quem.length)}</b>${n > 1 ? " por mês" : ""}.`);
     else if (quem.length === 1 && !(eu() && quem[0] === eu().id)) partes.push(`Tudo na conta de <b>${esc(nomePessoa(quem[0]))}</b>.`);
     if (f.credito.checked) partes.push("Como é crédito, o valor <b>abate</b> do total.");
   }
+  if (paraEscolhido()) partes.push(`👶 Soma nos gastos de <b>${esc(paraEscolhido())}</b>.`);
   const el = $("#lancResumo");
   el.innerHTML = partes.join(" ");
   el.hidden = !partes.length;
@@ -125,6 +144,7 @@ async function salvarLanc(e) {
     id: f.id.value || undefined, descricao: f.descricao.value.trim(), valor: f.credito.checked ? -v : v,
     data: f.data.value, ciclo: f.ciclo.value, categoria: f.categoria.value, participantes: quem.join(","),
     casa: f.casa.checked, parcelas: n, parcelaInicial: k, cartaoId: f.cartaoId.value, forma: antigo ? antigo.forma : "", obs: f.obs.value.trim(),
+    para: paraEscolhido(),
   };
   localStorage.setItem("cf_ultimo_cartao", f.cartaoId.value);
   await tarefa(() => Store.salvar("lancamentos", obj), f.id.value ? "Gasto atualizado." : `Gasto lançado em ${curtoCiclo(obj.ciclo)}.`);
@@ -152,6 +172,10 @@ function abrirFixa(fx = null) {
   opcoesCiclo(f.fim, fx.fim || "", true);
   f.ativo.value = String(fx.ativo !== false);
   pickerPessoas($("#fixaPessoas"), ids(fx.participantes));
+  const nomesPara = listaAcompanhar();
+  if (fx.para && !nomesPara.includes(fx.para)) nomesPara.push(fx.para);
+  f.para.innerHTML = `<option value="">Ninguém (não acompanhar)</option>` + nomesPara.map((n) => `<option value="${esc(n)}">👶 ${esc(n)}</option>`).join("");
+  f.para.value = fx.para || "";
   $("#btnExcluirFixa").hidden = novo;
   $("#btnReajusteFixa").hidden = novo || !fx.ativo;
   $("#dlgFixa").showModal();
@@ -168,7 +192,7 @@ async function salvarFixa(e) {
   if (f.fim.value && f.fim.value < f.inicio.value) return toast("O fim não pode ser antes do início.", true);
   const antiga = f.id.value ? Store.get("fixas", f.id.value) : null;
   const dados = { descricao: f.descricao.value.trim(), valor: v, categoria: f.categoria.value, participantes: quem.join(","),
-    casa: f.casa.checked, inicio: f.inicio.value, fim: f.fim.value, ativo: f.ativo.value === "true", cartaoId: f.cartaoId.value };
+    casa: f.casa.checked, inicio: f.inicio.value, fim: f.fim.value, ativo: f.ativo.value === "true", cartaoId: f.cartaoId.value, para: f.para.value };
   const hoje = cicloHoje();
   // Mudou o valor de uma fixa que já existia antes? Vira um "novo valor" a partir deste mês:
   // os meses que já passaram continuam com o valor antigo.
@@ -257,21 +281,77 @@ async function salvarPag(e) {
   render();
 }
 
+/** Uma linha de item para o WhatsApp: "• Tênis — parcela 2 de 3 (falta 1) · R$ 40,00" */
+function linhaWhats(i) {
+  const det = [];
+  if (i.parcela) { const [k, n] = i.parcela.split("/"); det.push(`parcela ${k} de ${n}${i.faltam > 0 ? ` · falta${i.faltam > 1 ? "m" : ""} ${i.faltam}` : " · última ✅"}`); }
+  if (i.ids.length > 1) det.push(`${brl(i.valor)} ÷ ${i.ids.length}`);
+  return `• ${i.descricao}${det.length ? ` _(${det.join(" · ")})_` : ""}: *${brl(i.parte)}*`;
+}
+
+/** Itens da pessoa separados em grupos (casa, fixas, cada cartão, benefício, sem cartão, créditos) */
+function gruposWhats(itens) {
+  const g = [];
+  const add = (titulo, lista) => { if (lista.length) g.push({ titulo, lista, total: r2(soma(lista, (i) => i.parte)) }); };
+  const creditos = itens.filter((i) => i.valor < 0);
+  const resto = itens.filter((i) => i.valor >= 0);
+  add("🏠 *Contas da casa*", resto.filter((i) => i.casa));
+  add("🔁 *Despesas fixas (todo mês)*", resto.filter((i) => !i.casa && i.tipo === "fixa"));
+  const cart = resto.filter((i) => !i.casa && i.tipo !== "fixa");
+  for (const k of [...D().cartoes].sort((a, b) => a.ordem - b.ordem)) {
+    const l = cart.filter((i) => i.cartaoId === k.id);
+    add(ehBeneficio(k) ? `🍽️ *${k.nome} (benefício)*` : `💳 *Cartão de crédito — ${nomeCartao(k)}*`, l);
+  }
+  add("💵 *Pix / dinheiro / débito*", cart.filter((i) => !cartao(i.cartaoId)));
+  add("↩️ *Créditos e descontos (abatem do total)*", creditos);
+  return g;
+}
+
+/** Parcelas que ainda vão cair depois deste fechamento, na parte da pessoa */
+function parcelasFuturas(pessoaId, c) {
+  return resumo(c).pp.get(pessoaId)?.itens.filter((i) => i.tipo === "lanc" && i.faltam > 0)
+    .map((i) => ({ desc: i.descricao, faltam: i.faltam, parte: i.parte, fim: addCiclo(c, i.faltam) })) || [];
+}
+
+/** Desfaz o último "Recebi" da pessoa neste fechamento (o pagamento voltou / foi engano). */
+async function desfazerRecebi(pessoaId) {
+  const lista = D().pagamentos.filter((g) => g.ciclo === ciclo && g.pessoaId === pessoaId)
+    .sort((a, b) => (b.data || "").localeCompare(a.data || "") || b.criadoEm.localeCompare(a.criadoEm));
+  if (!lista.length) return toast("Nenhum pagamento para desfazer neste mês.", true);
+  const g = lista[0];
+  const ok = await confirmar(`Desfazer o pagamento de ${nomePessoa(pessoaId)}?`,
+    `O valor de ${brl(g.valor)}${g.data ? ` recebido em ${dataBr(g.data)}` : ""} volta a constar como em aberto em ${curtoCiclo(ciclo)}.${lista.length > 1 ? ` (Há ${lista.length} pagamentos neste mês; os outros continuam.)` : ""}`, "Desfazer");
+  if (!ok) return;
+  await tarefa(() => Store.excluir("pagamentos", g.id), "Pagamento desfeito. O valor voltou a ficar em aberto.");
+  render();
+}
+
 function textoCobranca(pessoaId) {
   const r = resumo(ciclo).pp.get(pessoaId);
   const p = pessoa(pessoaId);
   if (!r || !p) return "";
-  const linhas = r.itens.map((i) => `• ${i.descricao}${i.parcela ? ` (${i.parcela})` : ""}${i.ids.length > 1 ? ` ÷${i.ids.length}` : ""}: ${brl(i.parte)}`);
   const pix = Store.ajustes.pix;
-  return [
-    `Oi, ${p.nome.split(" ")[0]}! Segue o fechamento de ${MESES[+ciclo.slice(5) - 1]}/${ciclo.slice(0, 4)}:`, "",
-    ...linhas, "",
-    `*Total: ${brl(r.total)}*`,
-    r.pago > 0 ? `Já recebido: ${brl(r.pago)}\n*Falta: ${brl(Math.max(r.falta, 0))}*` : "",
-    atrasoDe(pessoaId) > 0.009 ? `\n⚠️ Em aberto de meses anteriores: ${brl(atrasoDe(pessoaId))}` : "",
-    pix ? `\nPix: ${pix}` : "",
-    p.linkToken && Store.nuvem ? `\nVeja tudo, item por item: ${linkNuvem(p)}` : "",
-  ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n").trim();
+  const mes = `${MESES[+ciclo.slice(5) - 1]}/${ciclo.slice(0, 4)}`;
+  const linhas = [`Oi, ${p.nome.split(" ")[0]}! 👋`, `Segue o seu fechamento de *${mes}*:`, ""];
+  for (const gr of gruposWhats(r.itens)) {
+    linhas.push(gr.titulo, ...gr.lista.map(linhaWhats));
+    if (gr.lista.length > 1) linhas.push(`   Subtotal: ${brl(gr.total)}`);
+    linhas.push("");
+  }
+  const atraso = atrasoDe(pessoaId);
+  linhas.push("━━━━━━━━━━━━━━", `💰 *Total do mês: ${brl(r.total)}*`);
+  if (r.pago > 0) linhas.push(`✅ Já recebido: ${brl(r.pago)}`, `👉 *Falta: ${brl(Math.max(r.falta, 0))}*`);
+  if (atraso > 0.009) linhas.push(`⚠️ Em aberto de meses anteriores: *${brl(atraso)}*`, `🧾 *Total para acertar: ${brl(Math.max(r.falta, 0) + atraso)}*`);
+  const fut = parcelasFuturas(pessoaId, ciclo);
+  if (fut.length) {
+    linhas.push("", "📅 *Parcelas que ainda vão vir:*");
+    fut.forEach((x) => linhas.push(`• ${x.desc}: mais ${x.faltam}× de ${brl(x.parte)} (até ${curtoCiclo(x.fim)})`));
+    const prox = resumo(addCiclo(ciclo, 1)).pp.get(pessoaId);
+    if (prox && prox.total > 0) linhas.push(`Já previsto para ${MESES[+addCiclo(ciclo, 1).slice(5) - 1]}: ${brl(prox.total)}`);
+  }
+  if (pix) linhas.push("", `🔑 Pix: ${pix}`);
+  if (p.linkToken && Store.nuvem) linhas.push("", `🔗 Veja tudo, item por item: ${linkNuvem(p)}`);
+  return linhas.filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n").trim();
 }
 
 function cobrar(pessoaId) {

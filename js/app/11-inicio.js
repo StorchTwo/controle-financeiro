@@ -43,7 +43,7 @@ function telaInicio() {
   ultimosDevedores = devedores;
 
   // Faturas do mês
-  const faturas = cartoesAtivos().map((k) => {
+  const faturas = cartoesCredito().map((k) => {
     const v = R.faturas.get(k.id) || 0;
     const venc = vencimentoFatura(k, c);
     return { k, v, venc, d: diasAte(venc), paga: faturaPaga(k, c) };
@@ -84,8 +84,33 @@ function telaInicio() {
   const Dv = dividaParcelada();
   const cats = [...cAtual.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const maxCat = cats.length ? cats[0][1] : 1;
+  // Novidades do Início: patrimônio, empréstimos, limites, filho, últimos lançamentos
+  const P = patrimonio();
+  const emprestimosAbertos = D().emprestimos.map(infoEmprestimo).filter((x) => !x.quitado);
+  emprestimosAbertos.filter((x) => x.atrasado).forEach((x) => avisos.push(["🤝", `Empréstimo de <b>${esc(x.e.nome)}</b> passou da data combinada (${dataBr(x.e.prevista)}) — falta ${brl(x.falta)}`]));
+  const limitesK = cartoesAtivos().map((k) => ({ k, u: usoCartao(k) })).filter((x) => x.u.limite > 0);
+  limitesK.filter((x) => x.u.pct >= 85).forEach((x) => avisos.push(["💳", `${ehBeneficio(x.k) ? "Benefício" : "Limite do"} <b>${esc(x.k.nome)}</b> ${ehBeneficio(x.k) ? "do mês" : ""} em ${x.u.pct}% — sobra ${brl(x.u.livre)}`]));
+  const acomp = listaAcompanhar().map((n) => { const ms = gastosDe(n, +c.slice(0, 4)); const m = ms.find((x) => x.c === c); return { n, mes: m ? m.total : 0, ano: r2(soma(ms, (x) => x.total)) }; });
+  const ultimos = [...D().lancamentos].sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)).slice(0, 5);
+  const desatualizados = investAtivos().filter((i) => !i.atualizadoEm || diasAte(i.atualizadoEm) < -35);
+  if (desatualizados.length) avisos.push(["📈", `${desatualizados.length === 1 ? `O saldo de <b>${esc(desatualizados[0].nome)}</b> não é atualizado` : `${desatualizados.length} saldos de investimentos não são atualizados`} há mais de um mês. <a class="link" href="#/investimentos">Atualizar</a>`]);
 
   $("#view").innerHTML = `
+    <section class="atalhos-inicio">
+      <button type="button" class="atalho-btn atalho-btn--gasto" data-action="novo-lancamento"><span>➖</span>Novo gasto</button>
+      <button type="button" class="atalho-btn atalho-btn--receita" data-action="nova-receita"><span>➕</span>Nova receita</button>
+      <button type="button" class="atalho-btn" data-action="novo-emprestimo"><span>🤝</span>Emprestei</button>
+      <button type="button" class="atalho-btn" data-action="buscar"><span>🔎</span>Buscar</button>
+      <a class="atalho-btn" href="#/painel"><span>📊</span>Painel</a>
+      <a class="atalho-btn" href="#/investimentos"><span>💰</span>Patrimônio</a>
+    </section>
+    <section class="kpis">
+      <a class="card kpi kpi--btn" href="#/investimentos"><span>💰 Patrimônio</span><b class="num">${brl(P.total)}</b><small>guardado ${brl(P.guardado)} · FGTS ${brl(P.fgts)}</small></a>
+      <a class="card kpi kpi--btn" href="#/emprestimos"><span>🤝 Emprestado</span><b class="num">${brl(P.emprestado)}</b><small>${emprestimosAbertos.length ? `${emprestimosAbertos.length} a receber` : "nada em aberto"}</small></a>
+      <a class="card kpi kpi--btn" href="#/fechamento?c=${c}"><span>📥 A receber no mês</span><b class="num">${brl(R.aReceber)}</b><small>já recebido ${brl(R.recebido)}</small></a>
+      ${acomp.map((x) => `<a class="card kpi kpi--btn" href="#/acompanhar?n=${encodeURIComponent(x.n)}&a=${c.slice(0, 4)}"><span>👶 ${esc(x.n)}</span><b class="num">${brl(x.mes)}</b><small>no mês · ${brl(x.ano)} no ano</small></a>`).join("")}
+    </section>`;
+  $("#view").insertAdjacentHTML("beforeend", `
     <section class="card hero hero--${nivel}">
       ${sobra === null ? `
         <div class="hero__main"><span>Minha parte em ${MESES[+c.slice(5) - 1]}</span><b class="hero__valor num">${brl(R.minha)}</b>
@@ -121,7 +146,7 @@ function telaInicio() {
       </div>
       <div class="card">
         <div class="card__head"><div><h2>Quem me deve</h2><p>${devedores.length ? `Total ${brl(totalDev)}` : "Ninguém devendo 🎉"}</p></div>
-          <span class="row-btns">${devedores.length > 1 ? `<button type="button" class="btn btn--ghost btn--sm btn--whats" data-action="cobrar-todos">${ICON_WHATS}<span>Cobrar todos</span></button>` : ""}<a class="btn btn--ghost btn--sm" href="#/fechamento?c=${c}">Ver fechamento</a></span></div>
+          <span class="row-btns">${devedores.length ? `<button type="button" class="btn btn--ghost btn--sm btn--whats" data-action="enviar-grupo" title="Uma mensagem com a dívida de todos, para o grupo">${ICON_WHATS}<span>Grupo</span></button>` : ""}${devedores.length > 1 ? `<button type="button" class="btn btn--ghost btn--sm btn--whats" data-action="cobrar-todos">${ICON_WHATS}<span>Cobrar todos</span></button>` : ""}<a class="btn btn--ghost btn--sm" href="#/fechamento?c=${c}">Ver fechamento</a></span></div>
         <div class="card__body">
           ${devedores.length ? `<div class="list">${devedores.map((d) => `
             <div class="list__item">
@@ -158,5 +183,25 @@ function telaInicio() {
           <a class="barra" href="#/lancamentos?c=${c}" data-filtro-cat="${id}"><span>${iconeCat(id)} ${esc(nomeCat(id))}</span><span class="barra__trilho barra__trilho--azul"><i style="width:${Math.max(2, (v / maxCat) * 100)}%"></i></span><b class="num">${brl(v)}</b></a>`).join("")}</div>`
           : `<p class="muted">Sem gastos neste mês.</p>`}
       </div>
-    </div>`;
+    </div>
+
+    <section class="grid-2 grid-2--igual">
+      <div class="card">
+        <div class="card__head"><div><h2>💳 Limite dos cartões</h2><p>${limitesK.length ? `Disponível no total: ${brl(soma(limitesK.filter((x) => !ehBeneficio(x.k)), (x) => x.u.livre))}` : "Cadastre o limite de cada cartão em Ajustes"}</p></div>
+          <a class="btn btn--ghost btn--sm" href="#/ajustes">Ajustes</a></div>
+        <div class="card__body">${limitesK.length ? `<div class="limites">${limitesK.map((x) => `
+          <div class="limite ${x.u.pct > 100 ? "limite--ruim" : x.u.pct >= 80 ? "limite--atencao" : ""}">
+            <span><span class="kchip" style="--k:${x.k.cor}"><i></i>${ehBeneficio(x.k) ? "🍽️ " : ""}${esc(nomeCartao(x.k))}</span></span>
+            <span class="medidor medidor--sm"><i style="width:${Math.min(100, x.u.pct)}%"></i></span>
+            <small>${ehBeneficio(x.k) ? "usado no mês" : "usado"} <b class="num">${brl(x.u.usado)}</b> de ${brl(x.u.limite)} · livre <b class="num">${brl(x.u.livre)}</b></small>
+          </div>`).join("")}</div>` : `<p class="muted">Edite um cartão em <a class="inline-link" href="#/ajustes">Ajustes</a> e informe o limite. O sistema acompanha quanto já foi usado conforme você lança os gastos (e libera quando marca a fatura como paga).</p>`}</div>
+      </div>
+      <div class="card">
+        <div class="card__head"><div><h2>🕑 Últimos lançamentos</h2><p>O que foi cadastrado por último</p></div><a class="btn btn--ghost btn--sm" href="#/lancamentos?c=${c}">Ver todos</a></div>
+        <div class="card__body">${ultimos.length ? `<div class="list">${ultimos.map((l) => `
+          <button type="button" class="list__item list__item--btn" data-busca="lanc" data-id="${l.id}"><span class="desc__ic">${iconeCat(l.categoria)}</span>
+            <span class="grow"><b>${esc(l.descricao)}</b><small>${l.data ? dataBr(l.data) : ""} · ${cartao(l.cartaoId) ? esc(cartao(l.cartaoId).nome) : "sem cartão"}${l.parcelas > 1 ? ` · ${l.parcelas}×` : ""} · ${esc(ids(l.participantes).map(nomePessoa).join(", "))}</small></span>
+            <b class="num ${l.valor < 0 ? "loss" : ""}">${brl(l.valor)}</b></button>`).join("")}</div>` : `<p class="muted">Nada lançado ainda.</p>`}</div>
+      </div>
+    </section>`);
 }

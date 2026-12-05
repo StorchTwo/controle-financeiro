@@ -22,19 +22,21 @@
 const ABAS = {
   // Novas colunas sempre no FINAL da lista (a planilha existente é atualizada sozinha).
   pessoas:     { nome: 'Pessoas',     colunas: ['id', 'nome', 'telefone', 'grupo', 'morador', 'voce', 'cor', 'ativo', 'ordem', 'criadoEm', 'linkToken'] },
-  lancamentos: { nome: 'Lancamentos', colunas: ['id', 'ciclo', 'data', 'descricao', 'valor', 'categoria', 'participantes', 'casa', 'parcelas', 'parcelaInicial', 'forma', 'obs', 'criadoEm', 'cartaoId'] },
-  fixas:       { nome: 'Fixas',       colunas: ['id', 'descricao', 'valor', 'categoria', 'participantes', 'casa', 'inicio', 'fim', 'pulos', 'ativo', 'criadoEm', 'cartaoId', 'reajustes'] },
+  lancamentos: { nome: 'Lancamentos', colunas: ['id', 'ciclo', 'data', 'descricao', 'valor', 'categoria', 'participantes', 'casa', 'parcelas', 'parcelaInicial', 'forma', 'obs', 'criadoEm', 'cartaoId', 'para'] },
+  fixas:       { nome: 'Fixas',       colunas: ['id', 'descricao', 'valor', 'categoria', 'participantes', 'casa', 'inicio', 'fim', 'pulos', 'ativo', 'criadoEm', 'cartaoId', 'reajustes', 'para'] },
   pagamentos:  { nome: 'Pagamentos',  colunas: ['id', 'ciclo', 'pessoaId', 'valor', 'data', 'obs', 'criadoEm'] },
-  ciclos:      { nome: 'Ciclos',      colunas: ['id', 'renda', 'obs', 'fechado', 'faturasPagas'] },
+  ciclos:      { nome: 'Ciclos',      colunas: ['id', 'renda', 'obs', 'fechado', 'faturasPagas', 'anoPagos'] },
   metas:       { nome: 'Metas',       colunas: ['id', 'nome', 'alvo', 'prazo', 'inicial', 'cor', 'ativo', 'criadoEm'] },
   aportes:     { nome: 'Aportes',     colunas: ['id', 'metaId', 'mes', 'valor', 'obs', 'criadoEm'] },
-  cartoes:     { nome: 'Cartoes',     colunas: ['id', 'nome', 'titular', 'fechamento', 'vencimento', 'cor', 'ativo', 'ordem', 'criadoEm'] },
-  ajustes:     { nome: 'Ajustes',     colunas: ['id', 'diaFechamento', 'pix', 'rendaPadrao', 'limites'] },
+  cartoes:     { nome: 'Cartoes',     colunas: ['id', 'nome', 'titular', 'fechamento', 'vencimento', 'cor', 'ativo', 'ordem', 'criadoEm', 'limite', 'tipo', 'saldoMensal'] },
+  ajustes:     { nome: 'Ajustes',     colunas: ['id', 'diaFechamento', 'pix', 'rendaPadrao', 'limites', 'regraFatura', 'acompanhar'] },
   linhas:      { nome: 'AnoLinhas',   colunas: ['id', 'tipo', 'nome', 'detalhe', 'cor', 'origem', 'ordem', 'ativo', 'criadoEm', 'valorFixo', 'fixoDesde'] },
   valores:     { nome: 'AnoValores',  colunas: ['id', 'linhaId', 'mes', 'valor'] },
+  emprestimos: { nome: 'Emprestimos', colunas: ['id', 'nome', 'pessoaId', 'valor', 'data', 'prevista', 'devolucoes', 'obs', 'criadoEm'] },
+  investimentos: { nome: 'Investimentos', colunas: ['id', 'nome', 'tipo', 'instituicao', 'saldo', 'historico', 'atualizadoEm', 'cor', 'ativo', 'obs', 'criadoEm'] },
 };
 
-const COLUNAS_NUMERICAS = ['valor', 'parcelas', 'parcelaInicial', 'ordem', 'renda', 'diaFechamento', 'rendaPadrao', 'fechamento', 'vencimento', 'valorFixo', 'alvo', 'inicial'];
+const COLUNAS_NUMERICAS = ['valor', 'parcelas', 'parcelaInicial', 'ordem', 'renda', 'diaFechamento', 'rendaPadrao', 'fechamento', 'vencimento', 'valorFixo', 'alvo', 'inicial', 'limite', 'saldoMensal', 'saldo'];
 
 // Extratos publicados para os links de consulta das pessoas (só leitura, sem login).
 // Ficam fora de ABAS: nunca vão no "list" nem no backup.

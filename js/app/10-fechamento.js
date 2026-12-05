@@ -11,9 +11,10 @@ function telaFechamento() {
   if (!D().pessoas.length) return telaBoasVindas();
   const R = resumo(ciclo);
   const A = resumo(addCiclo(ciclo, -1));
-  topo(`Faturas que fecham em ${MESES[+ciclo.slice(5) - 1]}${ciclo === cicloHoje() ? " · <b>mês atual</b>" : ""}`,
+  topo(`Faturas que vencem em ${MESES[+ciclo.slice(5) - 1]}${ciclo === cicloHoje() ? " · <b>mês atual</b>" : ""}`,
     `Fechamento de ${nomeCiclo(ciclo)}`,
     navCiclo() + `
+    <button type="button" class="btn btn--ghost btn--whats" data-action="enviar-grupo">${ICON_WHATS}<span>Enviar no grupo</span></button>
     <button type="button" class="btn btn--ghost btn--hide-sm" data-action="exportar-csv">Exportar CSV</button>
     <button type="button" class="btn btn--ghost btn--hide-sm" data-action="imprimir">Imprimir</button>`);
 
@@ -113,8 +114,11 @@ function cartaoPessoa(r) {
         ${r.itens.length > 5 ? `<li class="muted"><a href="#/pessoa/${p.id}?c=${ciclo}">+ ${r.itens.length - 5} itens — ver tudo</a></li>` : ""}
         ${!r.itens.length ? `<li class="muted">Nada neste fechamento.</li>` : ""}
       </ul>
-      ${p.voce ? "" : `<footer class="pcard__foot">
+      ${p.voce ? `<footer class="pcard__foot">
+        <a class="btn btn--ghost btn--sm" href="#/relatorio?c=${ciclo}">📊 Relatório do mês</a>
+      </footer>` : `<footer class="pcard__foot">
         <button type="button" class="btn btn--ghost btn--sm" data-action="recebi" data-pessoa="${p.id}">Recebi</button>
+        ${r.pago > 0 ? `<button type="button" class="btn btn--ghost btn--sm" data-action="desfazer-recebi" data-pessoa="${p.id}" title="O pagamento voltou? Desfaz o último Recebi">↩ Desfazer</button>` : ""}
         <button type="button" class="btn btn--ghost btn--sm btn--whats" data-action="whats" data-pessoa="${p.id}">${ICON_WHATS}<span>Cobrar</span></button>
       </footer>`}
     </article>`;
@@ -133,6 +137,7 @@ function cartaoOutros(lista) {
           <li><a href="#/pessoa/${r.id}?c=${ciclo}"><span class="badge-dot ${st.cls}" title="${st.txt}"></span>${esc(r.pessoa.nome)}</a>
             <span class="pcard__acoes"><b class="num">${brl(r.total)}</b>
             <button type="button" class="icon-btn icon-btn--sm" data-action="recebi" data-pessoa="${r.id}" title="Registrar pagamento" aria-label="Registrar pagamento de ${esc(r.pessoa.nome)}">✓</button>
+            ${r.pago > 0 ? `<button type="button" class="icon-btn icon-btn--sm" data-action="desfazer-recebi" data-pessoa="${r.id}" title="Desfazer o último pagamento" aria-label="Desfazer pagamento de ${esc(r.pessoa.nome)}">↩</button>` : ""}
             <button type="button" class="icon-btn icon-btn--sm btn--whats" data-action="whats" data-pessoa="${r.id}" title="Cobrar no WhatsApp" aria-label="Cobrar ${esc(r.pessoa.nome)} no WhatsApp">${ICON_WHATS}</button></span></li>`; }).join("")}
       </ul>
     </article>`;
@@ -163,8 +168,10 @@ function telaLancamentos() {
     navCiclo() + `<button type="button" class="btn btn--ghost btn--hide-sm" data-action="importar-fatura">Importar fatura</button>
     <button type="button" class="btn btn--primary btn--hide-sm" data-action="novo-lancamento">+ Novo gasto</button>`);
   const b = filtros.busca.toLowerCase();
+  const bNum = /^[\d.,\sR$]+$/.test(b) ? parseValor(b) : null;
   let itens = R.itens.filter((i) =>
-    (!b || i.descricao.toLowerCase().includes(b) || (i.forma || "").toLowerCase().includes(b)) &&
+    (!b || i.descricao.toLowerCase().includes(b) || (i.forma || "").toLowerCase().includes(b) || (i.para || "").toLowerCase().includes(b) ||
+      (bNum !== null && (Math.abs(Math.abs(i.valor) - bNum) < 0.005 || Math.abs(Math.abs(i.parte) - bNum) < 0.005))) &&
     (!filtros.pessoa || i.ids.includes(filtros.pessoa)) &&
     (!filtros.categoria || i.categoria === filtros.categoria) &&
     (!filtros.cartao || (filtros.cartao === "sem" ? !cartao(i.cartaoId) : i.cartaoId === filtros.cartao)) &&
@@ -179,7 +186,7 @@ function telaLancamentos() {
     ${faixaFaturas(R)}
     <div class="filters">
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input class="input" id="fBusca" placeholder="Buscar gasto…" value="${esc(filtros.busca)}" /></label>
+        <input class="input" id="fBusca" placeholder="Buscar por nome ou valor…" value="${esc(filtros.busca)}" /></label>
       <select id="fCartao" aria-label="Cartão"><option value="">Todos os cartões</option>${cartoesAtivos().map((k) => `<option value="${k.id}" ${filtros.cartao === k.id ? "selected" : ""}>${esc(nomeCartao(k))}</option>`).join("")}<option value="sem" ${filtros.cartao === "sem" ? "selected" : ""}>Sem cartão</option></select>
       <select id="fPessoa" aria-label="Pessoa"><option value="">Todas as pessoas</option>${pessoasAtivas().map((p) => `<option value="${p.id}" ${filtros.pessoa === p.id ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}</select>
       <select id="fCategoria" aria-label="Categoria"><option value="">Todas as categorias</option>${CATEGORIAS.map(([id, n, ic]) => `<option value="${id}" ${filtros.categoria === id ? "selected" : ""}>${ic} ${n}</option>`).join("")}</select>
@@ -261,7 +268,7 @@ function telaPessoa(id) {
         ${p.voce ? "" : `<div class="card"><div class="card__head"><h2>Pagamentos recebidos</h2></div><div class="card__body">
           ${r.pagamentos.length ? `<div class="list">${r.pagamentos.map((g) => `
             <div class="list__item"><div class="grow"><b class="num">${brl(g.valor)}</b><small>${dataBr(g.data)}${g.obs ? " · " + esc(g.obs) : ""}</small></div>
-            <button type="button" class="icon-btn" data-action="excluir-pag" data-id="${g.id}" aria-label="Excluir pagamento">✕</button></div>`).join("")}</div>`
+            <button type="button" class="btn btn--ghost btn--sm" data-action="excluir-pag" data-id="${g.id}" title="O pagamento voltou? Desfaz este Recebi">↩ Desfazer</button></div>`).join("")}</div>`
             : `<p class="muted">Nenhum pagamento registrado neste fechamento.</p>`}
         </div></div>`}
         <div class="card"><div class="card__head"><h2>Últimos fechamentos</h2></div><div class="card__body">

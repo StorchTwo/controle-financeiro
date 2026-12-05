@@ -116,6 +116,73 @@ function totaisAno(C) {
   return t;
 }
 
+// ---------- Pago / em aberto nas saídas do Ano ----------
+/** A conta daquela linha já foi paga no mês m? Cartões usam a mesma marca de "fatura paga". */
+function linhaPaga(l, m) {
+  if (l.origem && l.origem.startsWith("cartao:")) { const k = cartao(l.origem.slice(7)); return k ? faturaPaga(k, m) : false; }
+  return ids((Store.get("ciclos", m) || {}).anoPagos).includes(l.id);
+}
+/** Classe e bolinha de situação de uma célula de saída com valor. */
+function situacaoCel(l, m, v, hojeMes) {
+  if (!v || v <= 0) return { cls: "", dot: "" };
+  const pago = linhaPaga(l, m);
+  const st = pago ? "pago" : m < hojeMes ? "atrasado" : m === hojeMes ? "aberto" : "futuro";
+  const txt = { pago: "Pago ✓ (clique para marcar em aberto)", atrasado: "Em aberto — mês passado! (clique para marcar como pago)", aberto: "Em aberto este mês (clique para marcar como pago)", futuro: "Ainda vai vencer (clique para marcar como pago)" }[st];
+  return { cls: `st-${st}`, dot: `<button type="button" class="st-dot" data-action="ano-pago" data-l="${esc(l.id)}" data-m="${m}" title="${txt}" aria-label="${esc(l.nome)} ${MESES[+m.slice(5) - 1]}: ${txt}">${pago ? "✓" : ""}</button>` };
+}
+async function alternarAnoPago(linhaId, m) {
+  const l = linhaId.startsWith("fx:") ? { id: linhaId, origem: "" } : Store.get("linhas", linhaId);
+  if (!l) return;
+  const c = Store.get("ciclos", m) || { id: m };
+  let dados;
+  if (l.origem && l.origem.startsWith("cartao:")) {
+    const kid = l.origem.slice(7);
+    const lista = ids(c.faturasPagas);
+    dados = { faturasPagas: (lista.includes(kid) ? lista.filter((x) => x !== kid) : [...lista, kid]).join(",") };
+  } else {
+    const lista = ids(c.anoPagos);
+    dados = { anoPagos: (lista.includes(l.id) ? lista.filter((x) => x !== l.id) : [...lista, l.id]).join(",") };
+  }
+  const wrap = $(".planilha-wrap");
+  const sx = wrap ? wrap.scrollLeft : 0, sy = window.scrollY;
+  await tarefa(() => Store.salvar("ciclos", { ...c, id: m, ...dados }));
+  telaAno();
+  const w2 = $(".planilha-wrap");
+  if (w2) w2.scrollLeft = sx;
+  window.scrollTo(0, sy);
+}
+/** Marca todas as saídas do mês i como pagas (ou, se já estão todas pagas, como em aberto). */
+async function alternarMesPago(i) {
+  const C = calcAno(ano);
+  const m = C.meses[i];
+  const linhas = ["fixa", "variavel"].flatMap((t) => C.sec[t].linhas).filter((x) => x.cel[i].v > 0).map((x) => x.l);
+  if (!linhas.length) return;
+  const todas = linhas.every((l) => linhaPaga(l, m));
+  const c = Store.get("ciclos", m) || { id: m };
+  const faturas = new Set(ids(c.faturasPagas)), anoP = new Set(ids(c.anoPagos));
+  for (const l of linhas) {
+    const alvo = l.origem && l.origem.startsWith("cartao:") ? faturas : anoP;
+    const id = l.origem && l.origem.startsWith("cartao:") ? l.origem.slice(7) : l.id;
+    if (todas) alvo.delete(id); else alvo.add(id);
+  }
+  const wrap = $(".planilha-wrap");
+  const sx = wrap ? wrap.scrollLeft : 0;
+  await tarefa(() => Store.salvar("ciclos", { ...c, id: m, faturasPagas: [...faturas].join(","), anoPagos: [...anoP].join(",") }),
+    todas ? `${cap(MESES[i])}: saídas marcadas como em aberto.` : `${cap(MESES[i])}: todas as saídas marcadas como pagas ✓`);
+  telaAno();
+  const w2 = $(".planilha-wrap");
+  if (w2) w2.scrollLeft = sx;
+}
+
+/** Quantas saídas do mês i já estão pagas */
+function contagemPagos(C, i, hojeMes) {
+  let total = 0, pagos = 0;
+  for (const tipo of ["fixa", "variavel"]) for (const x of C.sec[tipo].linhas) {
+    if (x.cel[i].v > 0) { total++; if (linhaPaga(x.l, C.meses[i])) pagos++; }
+  }
+  return { total, pagos };
+}
+
 let sincronizandoAno = false;
 function telaAno() {
   // Cartões de Ajustes viram as linhas de despesas variáveis (mesmo nome, cor e ordem)
@@ -154,18 +221,19 @@ function telaAno() {
   }
 
   const k = (chave, extra = "") => `data-t="${chave}" class="r num ${extra} ${T[chave] < 0 ? "neg" : ""}"`;
-  const cab = `<tr><th class="pl-nome">Planilha de controle</th>${C.meses.map((m, i) => `<th class="r ${m === hojeMes ? "is-mes" : ""}"><span class="th-mes">${MESES_C[i]}<button type="button" class="th-copiar" data-action="copiar-mes" data-i="${i}" title="Preencher ${MESES[i]} com os valores de ${i ? MESES[i - 1] : "dezembro"}" aria-label="Copiar mês anterior para ${MESES[i]}">⧉</button></span></th>`).join("")}<th class="r pl-tot">Total do ano</th></tr>`;
+  const cab = `<tr><th class="pl-nome">Planilha de controle</th>${C.meses.map((m, i) => { const cp = contagemPagos(C, i, hojeMes); return `<th class="r ${m === hojeMes ? "is-mes" : ""}"><span class="th-mes">${MESES_C[i]}<button type="button" class="th-copiar" data-action="copiar-mes" data-i="${i}" title="Preencher ${MESES[i]} com os valores de ${i ? MESES[i - 1] : "dezembro"}" aria-label="Copiar mês anterior para ${MESES[i]}">⧉</button></span>${cp.total ? `<button type="button" class="th-pagos ${cp.pagos === cp.total ? "is-ok" : m < hojeMes ? "is-late" : ""}" data-action="ano-pagar-mes" data-i="${i}" title="${cp.pagos} de ${cp.total} saídas pagas — clique para marcar ${cp.pagos === cp.total ? "todas como em aberto" : "todas como pagas"}">${cp.pagos}/${cp.total} pagas</button>` : ""}</th>`; }).join("")}<th class="r pl-tot">Total do ano</th></tr>`;
   if (window.matchMedia("(max-width: 760px)").matches) return telaAnoCelular(C, T, k);
   const secoes = SECOES.map(([tipo, titulo]) => {
     const s = C.sec[tipo];
+    const saida = tipo !== "receita";
     return `<tbody class="sec sec--${tipo}">
       <tr class="sec__head"><th class="pl-nome">${titulo}</th><td colspan="13"><button type="button" class="link" data-action="nova-linha" data-tipo="${tipo}">+ linha</button></td></tr>
       ${s.linhas.map((x) => `<tr>
         <th class="pl-nome"><button type="button" class="pl-linha" data-action="editar-linha" data-id="${x.l.id}" title="Editar linha">
           <i style="${x.l.cor ? `background:${x.l.cor}` : ""}" class="${x.l.cor ? "" : "sem-cor"}"></i><span>${esc(x.l.nome)}${x.l.detalhe ? ` <small>${esc(x.l.detalhe)}</small>` : ""}</span></button></th>
-        ${x.cel.map((c, i) => c.auto
-          ? `<td class="r num pl-auto ${C.meses[i] === hojeMes ? "is-mes" : ""}" title="${esc(nomeOrigem(x.l.origem))} (automático)">${fmtN(c.v)}</td>`
-          : `<td class="pl-cel ${C.meses[i] === hojeMes ? "is-mes" : ""}">${celInput(x.l, C.meses[i], c)}</td>`).join("")}
+        ${x.cel.map((c, i) => { const st = saida ? situacaoCel(x.l, C.meses[i], c.v, hojeMes) : { cls: "", dot: "" }; return c.auto
+          ? `<td class="r num pl-auto pl-st ${st.cls} ${C.meses[i] === hojeMes ? "is-mes" : ""}" title="${esc(nomeOrigem(x.l.origem))} (automático)">${st.dot}${fmtN(c.v)}</td>`
+          : `<td class="pl-cel pl-st ${st.cls} ${C.meses[i] === hojeMes ? "is-mes" : ""}">${st.dot}${celInput(x.l, C.meses[i], c)}</td>`; }).join("")}
         <td ${k(`r:${x.l.id}`, "pl-tot")}>${fmtN(T[`r:${x.l.id}`])}</td></tr>`).join("")}
       ${!s.linhas.length ? `<tr><th class="pl-nome muted">Nenhuma linha</th><td colspan="13"></td></tr>` : ""}
       <tr class="sec__total"><th class="pl-nome">Total</th>${C.meses.map((_, i) => `<td ${k(`s:${tipo}:${i}`)}>${fmtN(T[`s:${tipo}:${i}`])}</td>`).join("")}<td ${k(`s:${tipo}:ano`, "pl-tot")}>${fmtN(T[`s:${tipo}:ano`])}</td></tr>
@@ -181,6 +249,11 @@ function telaAno() {
       <div class="card kpi kpi--destaque"><span>Balanço do ano</span><b class="num ${T["k:balanco"] < 0 ? "neg" : ""}" data-t="k:balanco" data-brl>${brl(T["k:balanco"])}</b><small>Receitas − fixas − variáveis</small></div>
     </section>
     <div class="card planilha-card">
+      <div class="legenda-pago">
+        <b>Saídas pagas?</b> Clique na bolinha de cada valor para marcar:
+        <span class="lp lp--pago"><i>✓</i> Pago</span><span class="lp lp--aberto"><i></i> Em aberto (este mês)</span><span class="lp lp--atrasado"><i></i> Em aberto (mês que já passou)</span><span class="lp lp--futuro"><i></i> Ainda vai vencer</span>
+        <small class="muted">Nos cartões, é a mesma marca de "fatura paga".</small>
+      </div>
       <div class="table-wrap planilha-wrap"><table class="planilha">
         <thead>${cab}</thead>
         ${secoes}
@@ -225,8 +298,9 @@ function telaAnoCelular(C, T, k) {
     const sx = C.sec[tipo];
     return `<div class="card mes-sec mes-sec--${tipo}">
       <div class="mes-sec__head"><h3>${titulo}</h3><b data-t="s:${tipo}:${i}" class="num ${T[`s:${tipo}:${i}`] < 0 ? "neg" : ""}">${fmtN(T[`s:${tipo}:${i}`]) || "0,00"}</b></div>
-      ${sx.linhas.map((x) => { const c = x.cel[i]; return `<div class="mes-linha">
+      ${sx.linhas.map((x) => { const c = x.cel[i]; const hm = hojeIso().slice(0, 7); const st = tipo !== "receita" ? situacaoCel(x.l, m, c.v, hm) : null; const pago = st && st.cls === "st-pago"; return `<div class="mes-linha ${st ? st.cls : ""}">
         <button type="button" class="pl-linha" data-action="editar-linha" data-id="${x.l.id}"><i style="${x.l.cor ? `background:${x.l.cor}` : ""}" class="${x.l.cor ? "" : "sem-cor"}"></i><span>${esc(x.l.nome)}</span></button>
+        ${st && st.cls ? `<button type="button" class="st-pill" data-action="ano-pago" data-l="${esc(x.l.id)}" data-m="${m}">${pago ? "✓ Pago" : st.cls === "st-atrasado" ? "Atrasado" : "Em aberto"}</button>` : ""}
         <span class="planilha mes-linha__valor">${c.auto ? `<span class="num pl-auto" title="${esc(nomeOrigem(x.l.origem))}">${fmtN(c.v)}</span>` : celInput(x.l, m, c)}</span>
       </div>`; }).join("") || `<p class="muted">Nenhuma linha</p>`}
       <button type="button" class="link" data-action="nova-linha" data-tipo="${tipo}">+ linha</button>

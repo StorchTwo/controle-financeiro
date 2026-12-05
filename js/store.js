@@ -16,8 +16,8 @@ const Store = (() => {
   // Cole aqui a URL do App da Web (termina em /exec) para que todo aparelho abra direto no login.
   const URL_PADRAO = "https://script.google.com/macros/s/AKfycbwRrCwmYX_NqoCacdiCWBjnHTD039aQ9YCmYZZZdii9QJHssioqu5ChEQIWgTQvYNQ/exec";
 
-  const TABELAS = ["pessoas", "lancamentos", "fixas", "pagamentos", "ciclos", "ajustes", "linhas", "valores", "cartoes", "metas", "aportes"];
-  const vazio = () => ({ pessoas: [], lancamentos: [], fixas: [], pagamentos: [], ciclos: [], ajustes: [], linhas: [], valores: [], cartoes: [], metas: [], aportes: [] });
+  const TABELAS = ["pessoas", "lancamentos", "fixas", "pagamentos", "ciclos", "ajustes", "linhas", "valores", "cartoes", "metas", "aportes", "emprestimos", "investimentos"];
+  const vazio = () => ({ pessoas: [], lancamentos: [], fixas: [], pagamentos: [], ciclos: [], ajustes: [], linhas: [], valores: [], cartoes: [], metas: [], aportes: [], emprestimos: [], investimentos: [] });
 
   let data = vazio();
   let cfg = { modo: URL_PADRAO ? "sheets" : "local", url: URL_PADRAO };
@@ -60,6 +60,7 @@ const Store = (() => {
       obs: str(l.obs),
       cartaoId: str(l.cartaoId),                // "" = sem cartão (Pix, dinheiro, débito)
       criadoEm: l.criadoEm || agora(),
+      para: str(l.para).trim(),                 // gasto de quem acompanho (ex.: "Thomas Issac")
     }),
     fixas: (f) => ({
       id: str(f.id),
@@ -75,6 +76,7 @@ const Store = (() => {
       cartaoId: str(f.cartaoId),
       reajustes: str(f.reajustes),              // novos valores: "AAAA-MM:valor,…" (vale daquele mês em diante)
       criadoEm: f.criadoEm || agora(),
+      para: str(f.para).trim(),
     }),
     pagamentos: (g) => ({
       id: str(g.id),
@@ -91,6 +93,33 @@ const Store = (() => {
       obs: str(c.obs),
       fechado: bool(c.fechado),
       faturasPagas: str(c.faturasPagas),        // ids dos cartões com a fatura do mês já paga
+      anoPagos: str(c.anoPagos),                // ids das linhas do Ano (fixas/variáveis) já pagas no mês
+    }),
+    // Dinheiro emprestado a alguém e o que já voltou
+    emprestimos: (e) => ({
+      id: str(e.id),
+      nome: str(e.nome).trim(),                 // para quem emprestei
+      pessoaId: str(e.pessoaId),                // se for uma pessoa cadastrada (WhatsApp)
+      valor: Math.abs(num(e.valor) || 0),
+      data: str(e.data).slice(0, 10),
+      prevista: str(e.prevista).slice(0, 10),   // quando deve devolver (opcional)
+      devolucoes: str(e.devolucoes),            // "AAAA-MM-DD:valor,…"
+      obs: str(e.obs),
+      criadoEm: e.criadoEm || agora(),
+    }),
+    // Patrimônio: contas, investimentos, FGTS…
+    investimentos: (i) => ({
+      id: str(i.id),
+      nome: str(i.nome).trim(),
+      tipo: ["conta", "poupanca", "investimento", "fgts", "reserva", "outro"].includes(i.tipo) ? i.tipo : "investimento",
+      instituicao: str(i.instituicao).trim(),
+      saldo: num(i.saldo) || 0,
+      historico: str(i.historico),              // saldo de cada mês: "AAAA-MM:valor,…"
+      atualizadoEm: str(i.atualizadoEm).slice(0, 10),
+      cor: /^#[0-9a-f]{6}$/i.test(str(i.cor)) ? str(i.cor) : "#0f766e",
+      ativo: bool(i.ativo, true),
+      obs: str(i.obs),
+      criadoEm: i.criadoEm || agora(),
     }),
     // Metas de economia (reserva, viagem…) e o que foi guardado em cada mês
     metas: (m) => ({
@@ -122,6 +151,9 @@ const Store = (() => {
       ativo: bool(c.ativo, true),
       ordem: int(c.ordem, 99),
       criadoEm: c.criadoEm || agora(),
+      limite: num(c.limite),                    // limite do cartão de crédito
+      tipo: c.tipo === "beneficio" ? "beneficio" : "credito", // benefício = vale-alimentação/refeição (Sodexo…)
+      saldoMensal: num(c.saldoMensal),          // benefício: quanto a empresa credita por mês
     }),
     ajustes: (a) => ({
       id: "geral",
@@ -129,6 +161,8 @@ const Store = (() => {
       pix: str(a.pix),
       rendaPadrao: num(a.rendaPadrao),
       limites: str(a.limites),                 // "mercado:900,alimentacao:400"
+      regraFatura: str(a.regraFatura),         // "vencimento" = gastos do cartão contam no mês em que a fatura vence
+      acompanhar: str(a.acompanhar),           // nomes acompanhados (ex.: "Thomas Issac"); "-" = nenhum
     }),
     // Controle anual: cada linha da planilha (Salário, Aluguel, Nubank…)
     linhas: (l) => ({

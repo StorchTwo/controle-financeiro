@@ -62,10 +62,19 @@ function adivinharCategoria(desc) {
 }
 const CORES = [["verde", "Verde"], ["azul", "Azul"], ["laranja", "Laranja"], ["amarelo", "Amarelo"], ["roxo", "Roxo"], ["rosa", "Rosa"], ["cinza", "Cinza"]];
 
+/** Máscara de dinheiro: digitar 123456 mostra 1.234,56 (os dois últimos números são os centavos). */
+function mascaraValor(inp) {
+  const dig = String(inp.value).replace(/\D/g, "").replace(/^0+/, "").slice(0, 13);
+  if (!dig) { inp.value = ""; return; }
+  const c = dig.padStart(3, "0");
+  const inteiro = c.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  inp.value = `${inteiro},${c.slice(-2)}`;
+}
+
 // ---------- ciclos (fechamentos) ----------
-// Ciclo "AAAA-MM" = mês do fechamento. Cada cartão fecha num dia:
-// compras até esse dia entram na fatura do mês; depois dele, na do mês seguinte.
-// Gastos sem cartão (Pix, dinheiro) entram no próprio mês da compra.
+// Ciclo "AAAA-MM" = mês em que a fatura VENCE (é o mês em que você paga e cobra).
+// Cada cartão fecha num dia: compras feitas a partir desse dia já vão para a fatura seguinte.
+// Gastos sem cartão (Pix, dinheiro) e no cartão-benefício (Sodexo…) entram no próprio mês da compra.
 function addCiclo(c, n) {
   let [y, m] = c.split("-").map(Number);
   m += n;
@@ -78,11 +87,24 @@ function diffCiclos(a, b) {
   return (y2 - y1) * 12 + (m2 - m1);
 }
 const diasNoMes = (c) => { const [y, m] = c.split("-").map(Number); return new Date(y, m, 0).getDate(); };
-function cicloDaData(iso, cartaoId) {
+/** Mês em que a fatura daquela compra fecha. */
+function fechaDaData(iso, k) {
   const [y, m, d] = iso.split("-").map(Number);
   const c = `${y}-${pad(m)}`;
+  return d >= Math.min(k.fechamento, diasNoMes(c)) ? addCiclo(c, 1) : c;
+}
+/** Mês (ciclo) em que a compra entra: o mês em que a fatura vence. */
+function cicloDaData(iso, cartaoId) {
+  const c = iso.slice(0, 7);
   const k = cartaoId ? cartao(cartaoId) : null;
-  if (!k) return c;
+  if (!k || k.tipo === "beneficio") return c;
+  const fecha = fechaDaData(iso, k);
+  return k.vencimento <= k.fechamento ? addCiclo(fecha, 1) : fecha;
+}
+/** Regra antiga (mês do fechamento, compra no dia do fechamento ficava na fatura do mês) — só para converter dados antigos. */
+function cicloDaDataAntigo(iso, k) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const c = `${y}-${pad(m)}`;
   return d > Math.min(k.fechamento, diasNoMes(c)) ? addCiclo(c, 1) : c;
 }
 const cicloHoje = () => hojeIso().slice(0, 7);
@@ -94,13 +116,76 @@ const mesNome = (c) => cap(MESES[+c.slice(5) - 1]);
 const cartao = (id) => (id ? Store.get("cartoes", id) : null);
 const cartoesAtivos = () => D().cartoes.filter((k) => k.ativo).sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome));
 const nomeCartao = (k) => (k ? k.nome + (k.titular && !k.nome.toLowerCase().includes(k.titular.toLowerCase()) ? ` (${k.titular})` : "") : "Sem cartão");
-/** Data de vencimento da fatura do cartão que fecha no mês c. */
+const ehBeneficio = (k) => !!k && k.tipo === "beneficio";
+const cartoesCredito = () => cartoesAtivos().filter((k) => !ehBeneficio(k));
+/** Data de vencimento da fatura do cartão no mês c (o ciclo já é o mês do vencimento). */
 function vencimentoFatura(k, c) {
-  const mv = k.vencimento <= k.fechamento ? addCiclo(c, 1) : c;
-  return `${mv}-${pad(Math.min(k.vencimento, diasNoMes(mv)))}`;
+  return `${c}-${pad(Math.min(k.vencimento, diasNoMes(c)))}`;
+}
+/** Data em que fecha a fatura que vence no mês c. */
+function fechamentoFatura(k, c) {
+  const mf = k.vencimento <= k.fechamento ? addCiclo(c, -1) : c;
+  return `${mf}-${pad(Math.min(k.fechamento, diasNoMes(mf)))}`;
 }
 const diasAte = (iso) => Math.round((new Date(iso + "T12:00") - new Date(hojeIso() + "T12:00")) / 86400000);
 const faturaPaga = (k, c) => ids((Store.get("ciclos", c) || {}).faturasPagas).includes(k.id);
+
+/**
+ * Quanto do limite do cartão está usado: parcelas e gastos das faturas de agora em diante
+ * que ainda não foram pagas (+ as fixas da fatura deste mês). Benefício: o que foi gasto no mês.
+ */
+function usoCartao(k) {
+  const hoje = cicloHoje();
+  if (ehBeneficio(k)) {
+    const usado = r2(soma(itensDoCiclo(hoje).filter((i) => i.cartaoId === k.id), (i) => i.valor));
+    const lim = k.saldoMensal || 0;
+    return { usado, limite: lim, livre: r2(lim - usado), pct: lim > 0 ? Math.round((usado / lim) * 100) : null };
+  }
+  let usado = 0;
+  for (const l of D().lancamentos) {
+    if (l.cartaoId !== k.id || !l.ciclo) continue;
+    for (let j = l.parcelaInicial; j <= l.parcelas; j++) {
+      const c = addCiclo(l.ciclo, j - l.parcelaInicial);
+      if (c >= hoje && !faturaPaga(k, c)) usado += l.valor;
+    }
+  }
+  if (!faturaPaga(k, hoje)) usado += soma(itensDoCiclo(hoje).filter((i) => i.tipo === "fixa" && i.cartaoId === k.id), (i) => i.valor);
+  usado = r2(usado);
+  const lim = k.limite || 0;
+  return { usado, limite: lim, livre: r2(lim - usado), pct: lim > 0 ? Math.round((usado / lim) * 100) : null };
+}
+
+/** Nomes cujos gastos eu acompanho (ex.: filho). Padrão: Thomas Issac. */
+function listaAcompanhar() {
+  const s = Store.ajustes.acompanhar;
+  if (s === "-") return [];
+  return s ? s.split(",").map((x) => x.trim()).filter(Boolean) : ["Thomas Issac"];
+}
+
+/**
+ * Converte, uma vez, os gastos de cartão para a regra nova (mês do vencimento).
+ * Só mexe em gastos com fatura deste mês em diante e que ainda estavam na fatura calculada pela regra antiga
+ * (os meses que já passaram e foram cobrados ficam como estão).
+ */
+async function migrarRegraFatura() {
+  if (Store.ajustes.regraFatura === "vencimento" || localStorage.getItem("cf_regra_fatura") === "vencimento") return;
+  const hoje = cicloHoje();
+  const mudar = [];
+  for (const l of D().lancamentos) {
+    const k = cartao(l.cartaoId);
+    if (!k || ehBeneficio(k) || !l.data || !l.ciclo || l.ciclo < hoje) continue;
+    const antigo = addCiclo(cicloDaDataAntigo(l.data, k), l.parcelaInicial - 1);
+    if (l.ciclo !== antigo) continue; // escolhido à mão
+    const novo = addCiclo(cicloDaData(l.data, k.id), l.parcelaInicial - 1);
+    if (novo !== l.ciclo) mudar.push({ ...l, ciclo: novo });
+  }
+  try {
+    const temAjustes = D().ajustes.length > 0;
+    if (mudar.length || temAjustes) await Store.anexar({ lancamentos: mudar, ajustes: temAjustes ? [{ ...Store.ajustes, regraFatura: "vencimento" }] : [] });
+    localStorage.setItem("cf_regra_fatura", "vencimento");
+    if (mudar.length) toast(`${mudar.length} ${mudar.length === 1 ? "gasto de cartão passou" : "gastos de cartão passaram"} para o mês em que a fatura vence.`);
+  } catch (e) { /* tenta de novo no próximo login */ }
+}
 
 // ---------- pessoas ----------
 const pessoa = (id) => Store.get("pessoas", id);
@@ -137,12 +222,13 @@ function itensDoCiclo(c) {
       tipo: "lanc", id: l.id, ref: l, descricao: l.descricao, valor: l.valor, categoria: l.categoria,
       participantes: ids(l.participantes), casa: l.casa, data: off === 0 ? l.data : "", forma: l.forma, cartaoId: l.cartaoId,
       parcela: l.parcelas > 1 ? `${k}/${l.parcelas}` : "", ultima: l.parcelas > 1 && k === l.parcelas,
+      faltam: l.parcelas - k, para: l.para,
     });
   }
   for (const f of D().fixas) {
     if (!f.ativo || !f.inicio || f.inicio > c || (f.fim && c > f.fim) || ids(f.pulos).includes(c)) continue;
     out.push({ tipo: "fixa", id: f.id, ref: f, descricao: f.descricao, valor: valorFixaEm(f, c), categoria: f.categoria,
-      participantes: ids(f.participantes), casa: f.casa, data: "", forma: "", parcela: "", cartaoId: f.cartaoId });
+      participantes: ids(f.participantes), casa: f.casa, data: "", forma: "", parcela: "", cartaoId: f.cartaoId, faltam: 0, para: f.para });
   }
   const me = eu();
   out.forEach((it) => {

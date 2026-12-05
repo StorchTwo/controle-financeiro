@@ -32,10 +32,10 @@ function exportarCsvCiclo() {
 }
 
 function exportarCsvTudo() {
-  const linhas = [["Fatura inicial", "Data", "Descrição", "Categoria", "Cartão", "Valor (parcela)", "Parcelas", "Parcela inicial", "Quem paga", "Conta da casa", "Observação"]];
+  const linhas = [["Fatura inicial", "Data", "Descrição", "Categoria", "Cartão", "Valor (parcela)", "Parcelas", "Parcela inicial", "Quem paga", "Conta da casa", "Observação", "Gasto de"]];
   [...D().lancamentos].sort((a, b) => a.ciclo.localeCompare(b.ciclo)).forEach((l) => linhas.push([
     l.ciclo, dataBr(l.data), l.descricao, nomeCat(l.categoria), cartao(l.cartaoId) ? nomeCartao(cartao(l.cartaoId)) : "", csvNum(l.valor), l.parcelas, l.parcelaInicial,
-    ids(l.participantes).map(nomePessoa).join(", "), l.casa ? "sim" : "", l.obs]));
+    ids(l.participantes).map(nomePessoa).join(", "), l.casa ? "sim" : "", l.obs, l.para]));
   baixar(`lancamentos-${hojeIso()}.csv`, csv(linhas), "text/csv;charset=utf-8");
 }
 
@@ -138,6 +138,7 @@ function sugerirPelaDescricao() {
   if (ult) {
     f.casa.checked = ult.casa;
     pickerPessoas($("#lancPessoas"), ids(ult.participantes));
+    if (ult.para) pickerPara(ult.para);
     if (ult.cartaoId && cartao(ult.cartaoId) && cartao(ult.cartaoId).ativo) { f.cartaoId.value = ult.cartaoId; recalcularCicloLanc(); }
   }
   resumoLanc();
@@ -156,8 +157,8 @@ async function salvarSenha(e) {
   const msg = $("#senhaMsg");
   msg.textContent = "";
   if (f.nova.value !== f.confirma.value) { msg.textContent = "As senhas não conferem."; return; }
-  if (Store.modo === "sheets" ? !/^\d{6,12}$/.test(f.nova.value) : f.nova.value.length < 4) {
-    msg.textContent = Store.modo === "sheets" ? "Use de 6 a 12 números." : "Use pelo menos 4 caracteres."; return;
+  if (Store.modo === "sheets" ? !/^\d{6,12}$/.test(f.nova.value) : !/^\d{4,12}$/.test(f.nova.value)) {
+    msg.textContent = Store.modo === "sheets" ? "Use de 6 a 12 números." : "Use de 4 a 12 números."; return;
   }
   try {
     await tarefa(() => Store.trocarSenha(f.atual.value, f.nova.value), "Senha alterada.");

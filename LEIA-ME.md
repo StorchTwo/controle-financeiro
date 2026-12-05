@@ -10,6 +10,26 @@ Sistema web que substitui a planilha "Fechamento de conta do dia 10". Você lan�
 
 Tem a mesma base do projeto *Controle de Peso*: HTML, CSS e JavaScript, com os dados no navegador ou numa **Planilha Google** via Apps Script. Também pode ser instalado no celular.
 
+## Novidades da versão 15
+
+> **Atualize o Apps Script antes de usar:** rode `clasp push` e depois, no editor do Apps Script, vá em *Implantar → Gerenciar implantações → editar → Nova versão*. Sem isso, salvar empréstimos, investimentos e os campos novos dá erro "Tabela inválida".
+
+- **Fatura pelo mês do vencimento.** Cada gasto no cartão entra no mês em que a fatura **vence**. Compra feita no dia do fechamento ou depois vai para a fatura seguinte. Ao entrar pela primeira vez, os gastos de cartão do mês atual em diante são recalculados uma única vez; os meses passados não mudam. Se você mudar os dias de fechamento ou vencimento de um cartão, os gastos dele também são recalculados, do mês atual em diante. O formulário de gasto mostra em qual fatura a compra vai entrar.
+- **Cartão benefício (Sodexo, VR, VA).** Em *Ajustes → Cartões*, escolha o tipo "Benefício" e informe o saldo mensal. As compras ficam no mês em que foram feitas e continuam divididas entre as pessoas normalmente.
+- **Limite do cartão.** Informe o limite de cada cartão de crédito. O sistema mostra quanto já foi usado: as faturas em aberto do mês atual em diante e as despesas fixas do mês. O Início avisa quando o uso passa de 85% do limite.
+- **Fatura paga.** Na faixa de faturas do Fechamento, o botão ✓ marca a fatura do mês como paga.
+- **Gastos de alguém (Thomas Issac).** O novo gasto e a despesa fixa têm o campo "Gasto de". A tela *Gastos de Thomas* soma esses gastos mês a mês e no ano. Para acompanhar outras pessoas, edite os nomes em *Ajustes*.
+- **Empréstimos** (menu *Investimentos → Empréstimos*): registre o dinheiro emprestado, as devoluções e a data prevista, e cobre pelo WhatsApp. Empréstimos atrasados aparecem como alerta no Início.
+- **Investimentos / Patrimônio**: contas em outros bancos, poupança, reserva e saldo do FGTS. Para cada um, você atualiza o saldo do mês e o sistema mostra a evolução em 12 meses. O patrimônio soma esses saldos e o dinheiro emprestado que ainda falta receber.
+- **Painel** do ano (entradas e saídas, categorias, cartões) e **Relatório** do mês (aba "📊 Relatório" do Fechamento ou cartão "Você"): um resumo executivo com a variação em relação ao mês anterior.
+- **Nova receita**: um botão no menu lança uma entrada direto na planilha do Ano. Também pode criar uma linha nova de receita.
+- **Busca** (lupa no topo ou tecla `/`): procura gastos, despesas fixas e empréstimos pelo nome (acentos não importam) ou pelo valor, como `150,00`.
+- **WhatsApp**: a cobrança separa contas da casa, despesas fixas, cada cartão, Pix e créditos, e lista as parcelas que ainda faltam. O botão **Enviar no grupo** monta uma única mensagem com a dívida de todos.
+- **Desfazer "Recebi"**: use quando o pagamento de alguém voltar.
+- **Ano com situação de pagamento**: cada valor de despesa fixa ou variável tem uma bolinha. Verde quer dizer pago, laranja em aberto no mês atual, vermelho em aberto num mês que já passou e tracejada ainda vai vencer. Clique no "x/y pagas" do cabeçalho para marcar o mês inteiro.
+- **Valores com máscara**: os campos de dinheiro colocam a vírgula e o ponto sozinhos.
+- **Login com senha numérica**: a senha só tem números (4 a 12 dígitos) e é digitada no teclado da tela ou no teclado físico.
+
 ## Estrutura
 
 ```

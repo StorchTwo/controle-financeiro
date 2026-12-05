@@ -14,16 +14,32 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=14" />
-  <link rel="stylesheet" href="css/financas.css?v=14" />
+  <link rel="stylesheet" href="css/style.css?v=15" />
+  <link rel="stylesheet" href="css/financas.css?v=15" />
 </head>
 <body class="is-locked">
   <!-- Tela de login -->
   <div class="auth" id="auth">
+    <!-- Lado decorativo: tema de controle financeiro -->
+    <div class="auth__vitrine" aria-hidden="true">
+      <div class="auth__moedas"><i>R$</i><i>%</i><i>$</i><i>R$</i><i>¢</i><i>R$</i></div>
+      <div class="auth__vitrine-txt">
+        <span class="auth__selo">💰 Controle Financeiro</span>
+        <h2>Seu dinheiro<br>sob controle.</h2>
+        <p>Faturas, divisão de contas, empréstimos e investimentos — tudo num lugar só.</p>
+      </div>
+      <div class="auth__mini-grafico">
+        <svg viewBox="0 0 300 120"><defs><linearGradient id="authGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4ade80" stop-opacity=".55"/><stop offset="1" stop-color="#4ade80" stop-opacity="0"/></linearGradient></defs>
+          <path d="M0 100 L40 88 L80 92 L120 70 L160 74 L200 48 L240 52 L300 18 L300 120 L0 120Z" fill="url(#authGrad)"/>
+          <path class="auth__linha" d="M0 100 L40 88 L80 92 L120 70 L160 74 L200 48 L240 52 L300 18" fill="none" stroke="#4ade80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="300" cy="18" r="5" fill="#4ade80"/></svg>
+        <div class="auth__cartoes"><span class="auth__cc auth__cc--a">•••• 4821</span><span class="auth__cc auth__cc--b">•••• 0937</span></div>
+      </div>
+    </div>
     <div class="auth__card">
-      <div class="brand auth__brand">
-        <img class="brand__logo" src="icones/icone.svg" alt="" width="40" height="40" />
-        <div><b>Controle Financeiro</b><small>Fechamento da fatura e divisão de contas</small></div>
+      <div class="auth__perfil">
+        <img src="icones/perfil.png" alt="Foto do perfil" width="96" height="96" />
+        <span class="auth__perfil-cifrao">R$</span>
       </div>
       <div id="authPainel">
         <h1 id="authTitle">Entrar</h1>
@@ -73,9 +89,21 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <span>Novo gasto</span>
         </button>
+        <button type="button" class="menu__add menu__add--receita so-desktop" data-action="nova-receita" aria-label="Nova receita">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+          <span>Nova receita</span>
+        </button>
         <a href="#/ano" data-route="ano">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 13h2M14 13h2M8 17h2M14 17h2"/></svg>
           <span>Ano</span>
+        </a>
+        <a href="#/painel" data-route="painel" class="so-desktop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+          <span>Painel</span>
+        </a>
+        <a href="#/investimentos" data-route="investimentos" class="so-desktop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+          <span>Investimentos</span>
         </a>
         <a href="#/ajustes" data-route="ajustes">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
@@ -129,6 +157,10 @@
             <button type="button" class="btn btn--ghost btn--sm" data-pick="casa">Moradores da casa</button>
           </div>
         </div>
+        <div class="f f--full" id="lancParaCampo">
+          <span>É gasto de alguém que eu acompanho? <small class="muted">(soma mês a mês e no ano)</small></span>
+          <div class="para-pick" id="lancPara" role="group" aria-label="Gasto de"></div>
+        </div>
         <p class="note f--full" id="lancResumo"></p>
         <details class="mais f--full" id="lancMais">
           <summary>Mais opções <small class="muted" id="lancMaisResumo"></small></summary>
@@ -145,6 +177,7 @@
       </div>
       <footer class="modal__foot">
         <button type="button" class="btn btn--ghost" data-action="excluir-lanc" id="btnExcluirLanc" hidden>Excluir</button>
+        <button type="button" class="btn btn--ghost" id="btnLancEmprestimo" hidden title="Não é gasto: é dinheiro que emprestei">É empréstimo →</button>
         <span class="grow"></span>
         <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
         <button type="submit" class="btn btn--primary">Salvar</button>
@@ -171,6 +204,7 @@
         </div>
         <label class="f"><span>Cobrada no</span><select name="cartaoId" class="sel-cartao"></select></label>
         <label class="f check"><input type="checkbox" name="casa" /><span><b>Conta da casa</b></span></label>
+        <label class="f"><span>É gasto de (acompanhar)</span><select name="para" id="fixaPara"></select></label>
         <label class="f"><span>A partir do fechamento</span><select name="inicio"></select></label>
         <label class="f"><span>Até (opcional)</span><select name="fim"></select></label>
         <label class="f"><span>Situação</span><select name="ativo"><option value="true">Ativa</option><option value="false">Cancelada</option></select></label>
@@ -220,7 +254,7 @@
       <div class="modal__body stack">
         <input type="hidden" name="pessoaId" /><input type="hidden" name="ciclo" />
         <p class="muted" id="pagInfo"></p>
-        <label class="f"><span>Valor recebido (R$)</span><input name="valor" inputmode="decimal" class="input-valor" autocomplete="off" /></label>
+        <label class="f"><span>Valor recebido (R$)</span><input name="valor" inputmode="numeric" class="input-valor" autocomplete="off" /></label>
         <label class="f"><span>Data</span><input type="date" name="data" /></label>
         <label class="f"><span>Observação</span><input name="obs" maxlength="120" placeholder="Pix, dinheiro…" /></label>
       </div>
@@ -242,9 +276,17 @@
         <input type="hidden" name="id" />
         <label class="f f--full"><span>Nome do cartão *</span><input name="nome" required autocomplete="off" placeholder="Ex.: Nubank, Bradesco" /></label>
         <label class="f f--full"><span>Titular (se não for seu)</span><input name="titular" autocomplete="off" placeholder="Ex.: Bruno, Carla" /></label>
-        <label class="f"><span>Dia que a fatura fecha</span><input type="number" name="fechamento" min="1" max="31" inputmode="numeric" required /></label>
-        <label class="f"><span>Dia que vence</span><input type="number" name="vencimento" min="1" max="31" inputmode="numeric" required /></label>
-        <p class="hint f--full">Compras até o dia do fechamento entram na fatura do mês; depois disso, na do mês seguinte. A linha deste cartão no <b>Ano</b> é preenchida sozinha.</p>
+        <div class="f f--full"><span>Tipo</span>
+          <div class="seg" role="group" aria-label="Tipo do cartão">
+            <button type="button" data-tipo-cartao="credito">💳 Cartão de crédito</button>
+            <button type="button" data-tipo-cartao="beneficio">🍽️ Benefício (Sodexo, VR, VA)</button>
+          </div><input type="hidden" name="tipo" value="credito" /></div>
+        <label class="f so-credito"><span>Dia que a fatura fecha</span><input type="number" name="fechamento" min="1" max="31" inputmode="numeric" /></label>
+        <label class="f so-credito"><span>Dia que vence</span><input type="number" name="vencimento" min="1" max="31" inputmode="numeric" /></label>
+        <label class="f so-credito"><span>Limite do cartão (R$)</span><input name="limite" inputmode="numeric" class="input-valor" autocomplete="off" placeholder="0,00" /></label>
+        <label class="f so-beneficio" hidden><span>Crédito da empresa por mês (R$)</span><input name="saldoMensal" inputmode="numeric" class="input-valor" autocomplete="off" placeholder="0,00" /></label>
+        <p class="hint f--full so-credito">Compras feitas <b>a partir do dia do fechamento</b> já vão para a fatura seguinte. Cada gasto aparece no <b>mês em que a fatura vence</b>. A linha deste cartão no <b>Ano</b> é preenchida sozinha.</p>
+        <p class="hint f--full so-beneficio" hidden>Benefício da empresa (vale-alimentação/refeição): não tem fatura para pagar. Cada compra entra no mês em que foi feita e pode ser dividida entre as pessoas (ex.: rateio por 3). O sistema mostra quanto do crédito do mês já foi usado.</p>
         <label class="f"><span>Cor</span><input type="color" name="cor" value="#1d4ed8" class="input-cor" /></label>
         <label class="f"><span>Situação</span><select name="ativo"><option value="true">Ativo</option><option value="false">Cancelado</option></select></label>
       </div>
@@ -309,7 +351,7 @@
           <label class="f"><span>Cartão</span><select name="cartaoId" class="sel-cartao"></select></label>
           <label class="f"><span>Fatura de</span><select name="ciclo"></select></label>
           <label class="f"><span>Arquivo da fatura (.csv do app do banco)</span><input type="file" name="arquivo" accept=".csv,.txt,text/csv" /></label>
-          <label class="f"><span>Total da fatura no app do banco <small class="muted">(opcional, para conferir)</small></span><input name="totalBanco" inputmode="decimal" class="input-valor" autocomplete="off" placeholder="0,00" /></label>
+          <label class="f"><span>Total da fatura no app do banco <small class="muted">(opcional, para conferir)</small></span><input name="totalBanco" inputmode="numeric" class="input-valor" autocomplete="off" placeholder="0,00" /></label>
           <p class="note f--full" id="importarConferir" hidden></p>
         </div>
         <p class="hint" id="importarDica">No app do banco, exporte a fatura em CSV (Nubank: Fatura → Exportar; Inter: Fatura → Baixar CSV). O sistema reconhece data, descrição, valor e parcelas ("2/5"). Categoria e quem paga vêm de compras parecidas que você já lançou.</p>
@@ -344,7 +386,7 @@
         <label class="f"><span>De onde vem o valor</span><select name="origem" id="linhaOrigem"></select></label>
         <p class="hint" id="linhaOrigemHint">Manual: você digita o valor de cada mês na tabela.</p>
         <div class="grid-form" id="linhaFixo">
-          <label class="f"><span>Repete todo mês (R$)</span><input name="valorFixo" inputmode="decimal" class="input-valor" autocomplete="off" placeholder="Ex.: salário" /></label>
+          <label class="f"><span>Repete todo mês (R$)</span><input name="valorFixo" inputmode="numeric" class="input-valor" autocomplete="off" placeholder="Ex.: salário" /></label>
           <label class="f"><span>A partir de</span><select name="fixoDesde"></select></label>
           <p class="hint f--full">Preenche sozinho os meses vazios. Se num mês o valor for diferente, é só digitar por cima. Mudou o valor? Os meses anteriores continuam com o antigo.</p>
         </div>
@@ -373,9 +415,9 @@
       <div class="modal__body grid-form">
         <input type="hidden" name="id" />
         <label class="f f--full"><span>Para quê? *</span><input name="nome" required autocomplete="off" placeholder="Ex.: Reserva de emergência, Viagem" /></label>
-        <label class="f"><span>Quanto quer juntar (R$) *</span><input name="alvo" inputmode="decimal" class="input-valor" autocomplete="off" /></label>
+        <label class="f"><span>Quanto quer juntar (R$) *</span><input name="alvo" inputmode="numeric" class="input-valor" autocomplete="off" /></label>
         <label class="f"><span>Até quando</span><select name="prazo"></select></label>
-        <label class="f"><span>Já tenho guardado (R$)</span><input name="inicial" inputmode="decimal" class="input-valor" autocomplete="off" placeholder="0,00" /></label>
+        <label class="f"><span>Já tenho guardado (R$)</span><input name="inicial" inputmode="numeric" class="input-valor" autocomplete="off" placeholder="0,00" /></label>
         <label class="f"><span>Cor</span><input type="color" name="cor" value="#15803d" class="input-cor" /></label>
         <label class="f"><span>Situação</span><select name="ativo"><option value="true">Ativa</option><option value="false">Arquivada</option></select></label>
         <p class="note f--full" id="metaResumo" hidden></p>
@@ -399,7 +441,7 @@
       <div class="modal__body stack">
         <input type="hidden" name="metaId" />
         <p class="muted" id="aporteInfo"></p>
-        <label class="f"><span>Valor (R$)</span><input name="valor" inputmode="decimal" class="input-valor" autocomplete="off" /></label>
+        <label class="f"><span>Valor (R$)</span><input name="valor" inputmode="numeric" class="input-valor" autocomplete="off" /></label>
         <label class="f"><span>Mês</span><select name="mes"></select></label>
         <label class="f check"><input type="checkbox" name="retirada" /><span><b>É uma retirada</b> (tirei dinheiro da meta)</span></label>
         <label class="f"><span>Observação</span><input name="obs" maxlength="120" placeholder="Ex.: poupança, CDB, caixinha" /></label>
@@ -463,7 +505,7 @@
       <div class="modal__body stack">
         <input type="hidden" name="fixaId" />
         <p class="muted" id="reajusteInfo"></p>
-        <label class="f"><span>Novo valor (R$)</span><input name="valor" inputmode="decimal" class="input-valor" autocomplete="off" /></label>
+        <label class="f"><span>Novo valor (R$)</span><input name="valor" inputmode="numeric" class="input-valor" autocomplete="off" /></label>
         <label class="f"><span>Vale a partir de</span><select name="mes"></select></label>
         <p class="note" id="reajusteResumo" hidden></p>
         <div id="reajusteHistorico"></div>
@@ -473,6 +515,158 @@
         <button type="submit" class="btn btn--primary">Salvar novo valor</button>
       </footer>
     </form>
+  </dialog>
+
+  <!-- Modal: empréstimo (dinheiro que emprestei) -->
+  <dialog class="modal modal--sm" id="dlgEmprestimo" aria-labelledby="dlgEmprestimoTitle">
+    <form method="dialog" class="modal__box" id="formEmprestimo" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgEmprestimoTitle">Novo empréstimo</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body grid-form">
+        <input type="hidden" name="id" />
+        <p class="hint f--full">Dinheiro que você emprestou. <b>Não é gasto</b>: não entra no fechamento nem nas despesas — fica separado até a pessoa devolver.</p>
+        <label class="f f--full"><span>Para quem emprestei? *</span><input name="nome" list="listaPessoasNomes" required autocomplete="off" placeholder="Nome da pessoa" /></label>
+        <label class="f"><span>Valor (R$) *</span><input name="valor" inputmode="numeric" class="input-valor" autocomplete="off" placeholder="0,00" /></label>
+        <label class="f"><span>Data</span><input type="date" name="data" /></label>
+        <label class="f"><span>Combinou devolver até <small class="muted">(opcional)</small></span><input type="date" name="prevista" /></label>
+        <label class="f f--full"><span>Observação</span><input name="obs" maxlength="200" placeholder="Ex.: Pix, dinheiro, em 3 vezes…" /></label>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" id="btnExcluirEmprestimo" hidden>Excluir</button>
+        <span class="grow"></span>
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: devolução de empréstimo -->
+  <dialog class="modal modal--sm" id="dlgDevolucao" aria-labelledby="dlgDevolucaoTitle">
+    <form method="dialog" class="modal__box" id="formDevolucao" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgDevolucaoTitle">Recebi de volta</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <input type="hidden" name="id" />
+        <p class="muted" id="devolucaoInfo"></p>
+        <label class="f"><span>Valor devolvido (R$)</span><input name="valor" inputmode="numeric" class="input-valor" autocomplete="off" /></label>
+        <label class="f"><span>Data</span><input type="date" name="data" /></label>
+        <div id="devolucaoHistorico"></div>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Registrar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: conta / investimento / FGTS -->
+  <dialog class="modal modal--sm" id="dlgInvest" aria-labelledby="dlgInvestTitle">
+    <form method="dialog" class="modal__box" id="formInvest" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgInvestTitle">Novo investimento</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body grid-form">
+        <input type="hidden" name="id" />
+        <label class="f f--full"><span>Nome *</span><input name="nome" required autocomplete="off" placeholder="Ex.: Caixinha Nubank, CDB Inter, FGTS" /></label>
+        <label class="f"><span>Tipo</span><select name="tipo" id="investTipo"></select></label>
+        <label class="f"><span>Banco / instituição</span><input name="instituicao" autocomplete="off" placeholder="Ex.: Nubank, Caixa" /></label>
+        <label class="f"><span>Saldo hoje (R$) *</span><input name="saldo" inputmode="numeric" class="input-valor" autocomplete="off" placeholder="0,00" /></label>
+        <label class="f"><span>Cor</span><input type="color" name="cor" value="#0f766e" class="input-cor" /></label>
+        <label class="f f--full"><span>Observação</span><input name="obs" maxlength="200" placeholder="Ex.: rende 100% do CDI, liquidez diária" /></label>
+        <label class="f"><span>Situação</span><select name="ativo"><option value="true">Ativo</option><option value="false">Encerrado</option></select></label>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" id="btnExcluirInvest" hidden>Excluir</button>
+        <span class="grow"></span>
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: atualizar saldo -->
+  <dialog class="modal modal--sm" id="dlgSaldo" aria-labelledby="dlgSaldoTitle">
+    <form method="dialog" class="modal__box" id="formSaldo" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgSaldoTitle">Atualizar saldo</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <input type="hidden" name="id" />
+        <p class="muted" id="saldoInfo"></p>
+        <label class="f"><span>Saldo de hoje (R$)</span><input name="saldo" inputmode="numeric" class="input-valor" autocomplete="off" /></label>
+        <p class="hint">Olhe no app do banco e digite o saldo de hoje. O sistema guarda um valor por mês para mostrar a evolução.</p>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar saldo</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: nova receita (vai direto para o Ano) -->
+  <dialog class="modal modal--sm" id="dlgReceita" aria-labelledby="dlgReceitaTitle">
+    <form method="dialog" class="modal__box" id="formReceita" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgReceitaTitle">Nova receita</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <label class="f"><span>Que receita é?</span><select name="linhaId" id="receitaLinha"></select></label>
+        <label class="f" id="receitaNomeCampo" hidden><span>Nome da nova receita *</span><input name="nome" autocomplete="off" placeholder="Ex.: Salário, Freela, Venda" /></label>
+        <label class="f"><span>Valor (R$) *</span><input name="valor" inputmode="numeric" class="input-valor" autocomplete="off" placeholder="0,00" /></label>
+        <label class="f"><span>Mês</span><select name="mes"></select></label>
+        <label class="f check" id="receitaSomarCampo" hidden><input type="checkbox" name="somar" checked /><span id="receitaSomarTxt">Somar ao valor que já está no mês</span></label>
+        <p class="note" id="receitaResumo" hidden></p>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary btn--receita">Lançar receita</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Modal: busca em tudo -->
+  <dialog class="modal" id="dlgBusca" aria-labelledby="dlgBuscaTitle">
+    <div class="modal__box">
+      <header class="modal__head">
+        <h2 id="dlgBuscaTitle">Buscar</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <label class="search search--grande"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input class="input" id="buscaTexto" placeholder="Nome do produto ou valor (ex.: tênis, 89,90)" autocomplete="off" /></label>
+        <div id="buscaResultados"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: enviar no grupo do WhatsApp -->
+  <dialog class="modal" id="dlgGrupo" aria-labelledby="dlgGrupoTitle">
+    <div class="modal__box">
+      <header class="modal__head">
+        <h2 id="dlgGrupoTitle">Enviar no grupo do WhatsApp</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <div class="seg" role="group" aria-label="Tipo de mensagem">
+          <button type="button" data-grupo-modo="resumo" class="is-active">Resumido</button>
+          <button type="button" data-grupo-modo="detalhado">Detalhado (item por item)</button>
+        </div>
+        <textarea id="grupoTexto" class="input grupo-texto" rows="14"></textarea>
+        <p class="hint">Ao abrir o WhatsApp, escolha o <b>grupo</b> e envie. Dá para editar o texto aqui antes.</p>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-grupo="copiar">Copiar</button>
+        <span class="grow"></span>
+        <button type="button" class="btn btn--whats-cheio" data-grupo="enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5A11 11 0 0 0 3.2 17.1L2 22l5-1.3A11 11 0 1 0 20.5 3.5Z" fill="currentColor" stroke="none"/></svg><span>Abrir WhatsApp</span></button>
+      </footer>
+    </div>
   </dialog>
 
   <!-- Modal: confirmação -->
@@ -497,7 +691,7 @@
         <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
       </header>
       <div class="modal__body stack">
-        <label class="f"><span>Senha atual</span><input type="password" name="atual" autocomplete="current-password" required /></label>
+        <label class="f"><span>Senha atual</span><input type="password" name="atual" inputmode="numeric" autocomplete="current-password" required /></label>
         <label class="f"><span>Nova senha (só números)</span><input type="password" name="nova" inputmode="numeric" maxlength="12" autocomplete="new-password" required /></label>
         <label class="f"><span>Confirmar nova senha</span><input type="password" name="confirma" inputmode="numeric" maxlength="12" autocomplete="new-password" required /></label>
         <p class="hint">De 6 a 12 números. Evite 123456 ou 111111.</p>
@@ -511,6 +705,7 @@
   </dialog>
 
   <datalist id="listaDescricoes"></datalist>
+  <datalist id="listaPessoasNomes"></datalist>
   <datalist id="listaFormas">
     <option value="Cartão de crédito"></option><option value="Sodexo / VR"></option><option value="Pix"></option>
     <option value="Débito"></option><option value="Dinheiro"></option><option value="Boleto"></option>
@@ -520,27 +715,32 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <div class="loading" id="loading" hidden><span class="spinner"></span></div>
 
-  <script src="js/store.js?v=14"></script>
-  <script src="js/planilha-xlsx.js?v=14"></script>
+  <script src="js/store.js?v=15"></script>
+  <script src="js/planilha-xlsx.js?v=15"></script>
   <!-- Sistema dividido por assunto (a ordem importa: 90-eventos.js por último) -->
-  <script src="js/app/00-base.js?v=14"></script>
-  <script src="js/app/01-login.js?v=14"></script>
-  <script src="js/app/02-rotas.js?v=14"></script>
-  <script src="js/app/10-fechamento.js?v=14"></script>
-  <script src="js/app/11-inicio.js?v=14"></script>
-  <script src="js/app/12-ano.js?v=14"></script>
-  <script src="js/app/13-meses.js?v=14"></script>
-  <script src="js/app/14-ajustes.js?v=14"></script>
-  <script src="js/app/20-formularios.js?v=14"></script>
-  <script src="js/app/21-importar-fatura.js?v=14"></script>
-  <script src="js/app/22-importar-planilha.js?v=14"></script>
-  <script src="js/app/30-aparencia.js?v=14"></script>
-  <script src="js/app/31-link-consulta.js?v=14"></script>
-  <script src="js/app/32-limites-dividas.js?v=14"></script>
-  <script src="js/app/33-metas.js?v=14"></script>
-  <script src="js/app/34-relatorio-ir.js?v=14"></script>
-  <script src="js/app/40-dados.js?v=14"></script>
-  <script src="js/app/35-apresentacao.js?v=14"></script>
-  <script src="js/app/90-eventos.js?v=14"></script>
+  <script src="js/app/00-base.js?v=15"></script>
+  <script src="js/app/01-login.js?v=15"></script>
+  <script src="js/app/02-rotas.js?v=15"></script>
+  <script src="js/app/10-fechamento.js?v=15"></script>
+  <script src="js/app/11-inicio.js?v=15"></script>
+  <script src="js/app/12-ano.js?v=15"></script>
+  <script src="js/app/13-meses.js?v=15"></script>
+  <script src="js/app/14-ajustes.js?v=15"></script>
+  <script src="js/app/20-formularios.js?v=15"></script>
+  <script src="js/app/21-importar-fatura.js?v=15"></script>
+  <script src="js/app/22-importar-planilha.js?v=15"></script>
+  <script src="js/app/30-aparencia.js?v=15"></script>
+  <script src="js/app/31-link-consulta.js?v=15"></script>
+  <script src="js/app/32-limites-dividas.js?v=15"></script>
+  <script src="js/app/33-metas.js?v=15"></script>
+  <script src="js/app/34-relatorio-ir.js?v=15"></script>
+  <script src="js/app/40-dados.js?v=15"></script>
+  <script src="js/app/35-apresentacao.js?v=15"></script>
+  <script src="js/app/36-emprestimos.js?v=15"></script>
+  <script src="js/app/37-investimentos.js?v=15"></script>
+  <script src="js/app/38-acompanhar.js?v=15"></script>
+  <script src="js/app/39-painel.js?v=15"></script>
+  <script src="js/app/41-receita-busca-grupo.js?v=15"></script>
+  <script src="js/app/90-eventos.js?v=15"></script>
 </body>
 </html>
