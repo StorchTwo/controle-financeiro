@@ -562,16 +562,16 @@ a.fatura__link:hover b { color: var(--accent); }
 .kpis--6 { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 
 /* Empréstimos */
-.emprestimos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.emprestimos { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
 .emprestimo { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
 .emprestimo__topo { display: flex; align-items: center; gap: 10px; }
 .emprestimo__topo .grow { flex: 1; min-width: 0; }
 .emprestimo__topo b { display: block; }
 .emprestimo__topo small { color: var(--muted); font-size: 12.5px; }
-.emprestimo__valores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.emprestimo__valores div { display: flex; flex-direction: column; }
+.emprestimo__valores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.emprestimo__valores div { display: flex; flex-direction: column; min-width: 0; }
 .emprestimo__valores span { font-size: 12px; color: var(--muted); }
-.emprestimo__valores b { font-size: 17px; }
+.emprestimo__valores b { font-size: 15px; overflow-wrap: anywhere; }
 .emprestimo .progress i { background: var(--good); }
 .emprestimo .pcard__foot { flex-wrap: wrap; }
 .emprestimo .pcard__foot .btn { flex: 1 1 auto; }
