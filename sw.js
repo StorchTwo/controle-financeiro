@@ -1,6 +1,6 @@
 // Service worker: permite instalar como app e abrir a tela mesmo com internet instável.
 // Estratégia "rede primeiro". As chamadas à planilha vão para outro domínio e não são interceptadas.
-const CACHE = "controle-financeiro-v17";
+const CACHE = "controle-financeiro-v18";
 const ARQUIVOS = ["./", "./index.html", "./css/style.css", "./css/financas.css", "./js/store.js", "./js/planilha-xlsx.js", "./js/app/00-base.js", "./js/app/01-login.js", "./js/app/02-rotas.js", "./js/app/10-fechamento.js", "./js/app/11-inicio.js", "./js/app/12-ano.js", "./js/app/13-meses.js", "./js/app/14-ajustes.js", "./js/app/20-formularios.js", "./js/app/21-importar-fatura.js", "./js/app/22-importar-planilha.js", "./js/app/30-aparencia.js", "./js/app/31-link-consulta.js", "./js/app/32-limites-dividas.js", "./js/app/33-metas.js", "./js/app/34-relatorio-ir.js", "./js/app/35-apresentacao.js", "./js/app/40-dados.js", "./js/app/36-emprestimos.js", "./js/app/37-investimentos.js", "./js/app/38-acompanhar.js", "./js/app/39-painel.js", "./js/app/41-receita-busca-grupo.js", "./js/app/90-eventos.js", "./icones/perfil.png", "./manifest.webmanifest", "./icones/icone.svg"];
 
 self.addEventListener("install", (e) => {

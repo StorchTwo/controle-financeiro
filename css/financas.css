@@ -661,3 +661,14 @@ a.fatura__link:hover b { color: var(--accent); }
 .th-pagos { border: 0; background: none; cursor: pointer; padding: 1px 4px; border-radius: 6px; margin: 1px auto 0; }
 .th-pagos:hover { background: var(--accent-soft); color: var(--accent); }
 @media (prefers-color-scheme: dark) { .atalho-btn--gasto { color: #0b1533; } }
+
+/* Puxar gastos para "Gastos de" */
+.puxar-filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.puxar-lista { display: flex; flex-direction: column; gap: 6px; max-height: 52vh; overflow: auto; }
+.puxar-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.puxar-item:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.puxar-item input { width: 18px; height: 18px; flex: none; }
+.puxar-item__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.puxar-item__txt small { color: var(--muted); font-size: 12px; }
+.puxar-item > .num { white-space: nowrap; }
+@media (max-width: 520px) { .puxar-filtros { grid-template-columns: 1fr; } }

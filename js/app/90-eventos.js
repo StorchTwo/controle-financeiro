@@ -119,6 +119,10 @@ function ligarEventos() {
   $("#formReceita").addEventListener("input", resumoReceita);
   $("#formReceita").addEventListener("change", resumoReceita);
   $("#buscaTexto").addEventListener("input", desenharBusca);
+  $("#formPuxar").addEventListener("submit", salvarPuxar);
+  $("#puxarMes").addEventListener("change", () => desenharPuxar(true));
+  $("#puxarFiltro").addEventListener("input", () => desenharPuxar());
+  $("#puxarLista").addEventListener("change", resumoPuxar);
   $$("[data-grupo-modo]").forEach((b) => b.addEventListener("click", () => {
     grupoModo = b.dataset.grupoModo;
     $$("[data-grupo-modo]").forEach((x) => x.classList.toggle("is-active", x === b));
@@ -274,6 +278,7 @@ function ligarEventos() {
       case "editar-invest": abrirInvest(Store.get("investimentos", id)); break;
       case "saldo-invest": abrirSaldo(id); break;
       case "exportar-acompanhar": exportarAcompanhar(b.dataset.n); break;
+      case "puxar-gastos": abrirPuxar(b.dataset.n); break;
       case "ano-pago": alternarAnoPago(b.dataset.l, b.dataset.m); break;
       case "ano-pagar-mes": alternarMesPago(+b.dataset.i); break;
       case "sair": sair(); break;

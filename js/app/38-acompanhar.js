@@ -43,6 +43,7 @@ function telaAcompanhar() {
       <a class="icon-btn" href="${qs(a + 1)}" aria-label="Próximo ano">›</a>
     </div>
     ${nomes.length > 1 ? `<select class="input" onchange="location.hash='#/acompanhar?n='+encodeURIComponent(this.value)+'&a=${a}'">${nomes.map((n) => `<option ${n === nome ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>` : ""}
+    <button type="button" class="btn btn--ghost" data-action="puxar-gastos" data-n="${esc(nome)}">⇣ Puxar gastos</button>
     <button type="button" class="btn btn--ghost btn--hide-sm" data-action="exportar-acompanhar" data-n="${esc(nome)}">Exportar CSV</button>
     <button type="button" class="btn btn--primary" data-action="novo-lancamento" data-para="${esc(nome)}">+ Gasto de ${esc(nome.split(" ")[0])}</button>`);
 
@@ -71,6 +72,78 @@ function telaAcompanhar() {
       </table></div>
     </div>`;
   ligarGrafico();
+}
+
+// ==========================================================
+// Puxar gastos que já existem (lançados antes do botão "Gasto de")
+// ==========================================================
+let puxarNome = "";
+const puxarSel = new Set(); // "lanc:id" / "fixa:id" marcados (continua valendo com filtro e troca de mês)
+
+/** Gastos do mês (pela data da compra ou pela fatura) que ainda não são de ninguém */
+function candidatosPuxar(mes) {
+  const out = [];
+  for (const l of D().lancamentos) {
+    if (l.para) continue;
+    const mesCompra = (l.data || "").slice(0, 7);
+    if (mesCompra !== mes && !(!mesCompra && l.ciclo === mes)) continue;
+    out.push({ tipo: "lanc", o: l, valor: l.parcelas > 1 ? l.valor * l.parcelas : l.valor, info: [l.data ? dataBr(l.data) : curtoCiclo(l.ciclo), l.parcelas > 1 ? `${l.parcelas}x de ${brl(l.valor)}` : "", l.cartaoId && cartao(l.cartaoId) ? cartao(l.cartaoId).nome : ""] });
+  }
+  for (const f of D().fixas) {
+    if (f.para || !f.ativo || !f.inicio || f.inicio > mes || (f.fim && mes > f.fim)) continue;
+    out.push({ tipo: "fixa", o: f, valor: valorFixaEm(f, mes), info: ["Despesa fixa"] });
+  }
+  return out.sort((a, b) => (b.o.data || "").localeCompare(a.o.data || ""));
+}
+
+function abrirPuxar(nome) {
+  puxarNome = nome;
+  $("#dlgPuxarTitle").textContent = `Puxar gastos de ${nome.split(" ")[0]}`;
+  $("#puxarDica").innerHTML = `Marque os gastos que já estavam lançados e foram de <b>${esc(nome)}</b>. Os que têm "${esc(nome.split(" ")[0])}" no nome ou são da categoria Filhos já vêm marcados.`;
+  opcoesCiclo($("#puxarMes"), cicloHoje());
+  $("#puxarFiltro").value = "";
+  puxarSel.clear();
+  desenharPuxar(true);
+  $("#dlgPuxar").showModal();
+}
+
+function desenharPuxar(sugerir = false) {
+  const chave = chaveNome(puxarNome.split(" ")[0]);
+  const todos = candidatosPuxar($("#puxarMes").value);
+  if (sugerir) todos.forEach((c) => { if (chaveNome(c.o.descricao).includes(chave) || c.o.categoria === "filhos") puxarSel.add(`${c.tipo}:${c.o.id}`); });
+  const filtro = $("#puxarFiltro").value.trim();
+  const txt = chaveNome(filtro);
+  const num = /^[\d.,\sR$]+$/.test(filtro) ? parseValor(filtro) : null;
+  const lista = todos.filter((c) => !filtro
+    || (num !== null ? Math.abs(c.valor - num) < 0.005 || Math.abs(c.o.valor - num) < 0.005 : chaveNome(c.o.descricao).includes(txt)));
+  $("#puxarLista").innerHTML = lista.length ? lista.map((c) => {
+    const v = `${c.tipo}:${c.o.id}`;
+    return `<label class="puxar-item"><input type="checkbox" value="${v}" ${puxarSel.has(v) ? "checked" : ""} />
+      <span class="puxar-item__txt"><b>${iconeCat(c.o.categoria)} ${esc(c.o.descricao)}</b><small>${c.info.filter(Boolean).map(esc).join(" · ")}</small></span>
+      <b class="num">${brl(c.valor)}</b></label>`;
+  }).join("") : `<p class="muted">Nenhum gasto ${filtro ? "com esse filtro" : "sem dono"} em ${nomeCiclo($("#puxarMes").value)}.</p>`;
+  resumoPuxar();
+}
+
+function resumoPuxar(e) {
+  if (e && e.target.matches("input[type=checkbox]")) puxarSel[e.target.checked ? "add" : "delete"](e.target.value);
+  const n = puxarSel.size;
+  $("#puxarResumo").textContent = n ? `${n} gasto(s) vão passar a contar como gasto de ${puxarNome}.` : "Nenhum gasto marcado.";
+}
+
+async function salvarPuxar(e) {
+  e.preventDefault();
+  const sel = [...puxarSel].map((v) => v.split(":"));
+  if (!sel.length) return toast("Marque pelo menos um gasto.", true);
+  await tarefa(async () => {
+    for (const [tipo, id] of sel) {
+      const tab = tipo === "fixa" ? "fixas" : "lancamentos";
+      const o = Store.get(tab, id);
+      if (o) await Store.salvar(tab, { ...o, para: puxarNome });
+    }
+  }, `${sel.length} gasto(s) marcados como de ${puxarNome}.`);
+  $("#dlgPuxar").close();
+  render();
 }
 
 function exportarAcompanhar(nome) {
