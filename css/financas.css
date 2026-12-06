@@ -735,3 +735,6 @@ a.fatura__link:hover b { color: var(--accent); }
 /* Botões do cartão da pessoa não cortam mais ("Cobrar") */
 .pcard__foot { flex-wrap: wrap; }
 .pcard__foot .btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+.pcard__grupo { width: 100%; margin: -2px 0 8px; font-size: 12.5px; }
+.pcards.is-organizando .pcard__itens--pessoas li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+

@@ -22,6 +22,15 @@ async function moverPessoa(id, dir) {
   if (el) { el.classList.add("is-movido"); el.scrollIntoView({ block: "nearest", inline: "nearest" }); }
 }
 
+/** Tira alguém de "Outros" (ganha cartão próprio, no fim da fila) ou junta em "Outros". */
+async function mudarGrupoPessoa(id, grupo) {
+  const p = pessoa(id);
+  if (!p) return;
+  const ordem = grupo === "casa" ? Math.max(0, ...pessoasDaCasa().map((x) => x.ordem)) + 1 : p.ordem;
+  await tarefa(() => Store.salvar("pessoas", { ...p, grupo, ordem }), grupo === "casa" ? `${p.nome} agora tem um cartão próprio.` : `${p.nome} foi para "Outros".`);
+  render();
+}
+
 function telaFechamento() {
   if (!D().pessoas.length) return telaBoasVindas();
   const R = resumo(ciclo);
@@ -65,10 +74,10 @@ function telaFechamento() {
 
     ${ultimas.length ? `<div class="faixa"><span class="medalha medalha--sm">🎉</span><span>Última parcela neste fechamento: ${ultimas.map((i) => `<b>${esc(i.descricao)}</b> (${i.parcela})`).join(", ")}</span></div>` : ""}
 
-    ${organizando ? `<p class="note">⇄ Use as setas ◀ ▶ para mudar a ordem das pessoas. A ordem vale para o app todo. Quem está em "Outros" fica sempre no último cartão. Toque em <b>✓ Pronto</b> quando terminar.</p>` : ""}
+    ${organizando ? `<p class="note">⇄ Use as setas ◀ ▶ para mudar a ordem das pessoas. A ordem vale para o app todo. Para tirar alguém de "Outros", use <b>↑ Cartão próprio</b> no último cartão; para juntar, <b>↓ Juntar em "Outros"</b>. Toque em <b>✓ Pronto</b> quando terminar.</p>` : ""}
     <section class="pcards ${organizando ? "is-organizando" : ""}">
       ${casaP.map((r, i) => cartaoPessoa(r, organizando ? { primeiro: i === 0, ultimo: i === casaP.length - 1 } : null)).join("")}
-      ${outrosP.length ? cartaoOutros(outrosP) : ""}
+      ${outrosP.length || organizando ? cartaoOutros(organizando ? R.lista.filter((r) => r.pessoa.grupo === "outros" && r.pessoa.ativo) : outrosP) : ""}
     </section>
 
     <section class="grid-2">
@@ -122,7 +131,8 @@ function cartaoPessoa(r, mover = null) {
         <button type="button" class="icon-btn" data-action="mover-pessoa" data-id="${p.id}" data-dir="-1" ${mover.primeiro ? "disabled" : ""} aria-label="Mover ${esc(p.nome)} para antes" title="Mover para antes">◀</button>
         <span>Mover ${esc(p.nome.split(" ")[0])}</span>
         <button type="button" class="icon-btn" data-action="mover-pessoa" data-id="${p.id}" data-dir="1" ${mover.ultimo ? "disabled" : ""} aria-label="Mover ${esc(p.nome)} para depois" title="Mover para depois">▶</button>
-      </div>` : ""}
+      </div>
+      ${p.voce ? "" : `<button type="button" class="btn btn--ghost btn--sm pcard__grupo" data-action="grupo-pessoa" data-id="${p.id}" data-grupo="outros">↓ Juntar em "Outros"</button>`}` : ""}
       <a class="pcard__head" href="#/pessoa/${p.id}?c=${ciclo}">
         <span class="avatar">${esc(iniciais(p.nome))}</span>
         <div class="grow"><b>${esc(p.nome)}</b><small>${r.itens.length} ${r.itens.length === 1 ? "item" : "itens"}</small></div>
@@ -156,7 +166,10 @@ function cartaoOutros(lista) {
       <div class="pcard__total num">${brl(total)}</div>
       <small class="muted">Falta receber <b>${brl(falta)}</b></small>
       <ul class="pcard__itens pcard__itens--pessoas">
-        ${lista.sort((a, b) => b.total - a.total).map((r) => { const st = statusPessoa(r, ciclo); return `
+        ${organizando ? lista.sort((a, b) => a.pessoa.nome.localeCompare(b.pessoa.nome)).map((r) => `
+          <li><span>${esc(r.pessoa.nome)}</span>
+            <button type="button" class="btn btn--ghost btn--sm" data-action="grupo-pessoa" data-id="${r.id}" data-grupo="casa" title="Ganha um cartão só dela no Fechamento">↑ Cartão próprio</button></li>`).join("")
+          || `<li class="muted">Ninguém em "Outros".</li>` : lista.sort((a, b) => b.total - a.total).map((r) => { const st = statusPessoa(r, ciclo); return `
           <li><a href="#/pessoa/${r.id}?c=${ciclo}"><span class="badge-dot ${st.cls}" title="${st.txt}"></span>${esc(r.pessoa.nome)}</a>
             <span class="pcard__acoes"><b class="num">${brl(r.total)}</b>
             <button type="button" class="icon-btn icon-btn--sm" data-action="recebi" data-pessoa="${r.id}" title="Registrar pagamento" aria-label="Registrar pagamento de ${esc(r.pessoa.nome)}">✓</button>
