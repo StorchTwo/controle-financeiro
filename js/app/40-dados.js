@@ -141,6 +141,9 @@ function sugerirPelaDescricao() {
     if (ult.para) pickerPara(ult.para);
     if (ult.cartaoId && cartao(ult.cartaoId) && cartao(ult.cartaoId).ativo) { f.cartaoId.value = ult.cartaoId; recalcularCicloLanc(); }
   }
+  // Citou o nome do Thomas (ou outro acompanhado)? Já marca "Gasto de".
+  const p = paraPelaDescricao(d);
+  if (p && !paraEscolhido()) { pickerPara(p); if (f.dataset.catManual !== "1" && f.categoria.value === "outros") f.categoria.value = "filhos"; }
   resumoLanc();
 }
 

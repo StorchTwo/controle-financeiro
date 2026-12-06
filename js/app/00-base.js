@@ -58,7 +58,27 @@ function adivinharCategoria(desc) {
   const ult = [...D().lancamentos].reverse().find((l) => l.descricao.toLowerCase() === d);
   if (ult) return ult.categoria;
   const achou = PALAVRAS_CAT.find(([, re]) => re.test(d));
-  return achou ? achou[0] : "outros";
+  if (achou) return achou[0];
+  return categoriaAprendida(d) || "outros";
+}
+// Aprende com o histórico: palavras de gastos anteriores votam na categoria (ex.: "remédio" → Saúde)
+const palavrasDe = (t) => String(t || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+function categoriaAprendida(desc) {
+  const ws = new Set(palavrasDe(desc));
+  if (!ws.size) return null;
+  const nomes = new Set(listaAcompanhar().flatMap(palavrasDe)); // "thomas" não diz a categoria
+  const votos = new Map();
+  for (const l of D().lancamentos) {
+    if (!l.categoria || l.categoria === "outros") continue;
+    for (const w of palavrasDe(l.descricao)) if (ws.has(w) && !nomes.has(w)) votos.set(l.categoria, (votos.get(l.categoria) || 0) + 1);
+  }
+  const melhor = [...votos.entries()].sort((a, b) => b[1] - a[1])[0];
+  return melhor ? melhor[0] : null;
+}
+/** Nome acompanhado (ex.: Thomas Issac) citado na descrição — pelo primeiro nome. */
+function paraPelaDescricao(desc) {
+  const ws = new Set(palavrasDe(desc));
+  return listaAcompanhar().find((n) => palavrasDe(n.split(" ")[0]).some((w) => ws.has(w))) || "";
 }
 const CORES = [["verde", "Verde"], ["azul", "Azul"], ["laranja", "Laranja"], ["amarelo", "Amarelo"], ["roxo", "Roxo"], ["rosa", "Rosa"], ["cinza", "Cinza"]];
 

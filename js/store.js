@@ -2,7 +2,8 @@
 // Store — dados e autenticação do Controle Financeiro.
 // Modo "local":  dados no navegador (localStorage), protegidos por senha local.
 // Modo "sheets": dados na Planilha Google via Apps Script, com senha validada
-//                no servidor. Nada fica salvo no navegador além da sessão.
+//                no servidor. Nada fica salvo no navegador além da sessão
+//                (e, sem internet, a fila do que ainda não chegou na planilha).
 // ==========================================================
 
 const Store = (() => {
@@ -204,6 +205,46 @@ const Store = (() => {
 
   // ---------- Google Apps Script ----------
   class ErroAuth extends Error { constructor(msg) { super(msg); this.code = "AUTH"; } }
+  class ErroRede extends Error { constructor(msg) { super(msg); this.code = "REDE"; } }
+
+  // ---------- Fila offline (modo planilha) ----------
+  // Sem internet, o que você salva/exclui fica numa fila neste aparelho e é enviado
+  // sozinho quando a conexão volta. A fila é apagada assim que tudo chega na planilha.
+  const KEY_FILA = "cf_fila_v1";
+  const lerFila = () => { try { return JSON.parse(localStorage.getItem(KEY_FILA)) || []; } catch { return []; } };
+  const gravarFila = (f) => { if (f.length) localStorage.setItem(KEY_FILA, JSON.stringify(f)); else localStorage.removeItem(KEY_FILA); avisarFila(); };
+  const avisarFila = () => window.dispatchEvent(new CustomEvent("cf-fila", { detail: lerFila().length }));
+  function enfileirar(action, payload) { const f = lerFila(); f.push({ action, payload }); gravarFila(f); }
+  /** Reaplica nos dados carregados o que ainda está na fila (para não "sumir" ao recarregar). */
+  function aplicarFila() {
+    for (const { action, payload: p } of lerFila()) {
+      if (!data[p.tabela]) continue;
+      if (action === "upsert") { const i = data[p.tabela].findIndex((x) => x.id === p.obj.id); if (i >= 0) data[p.tabela][i] = p.obj; else data[p.tabela].push(p.obj); }
+      else if (action === "delete") data[p.tabela] = data[p.tabela].filter((o) => o.id !== p.id);
+      else if (action === "deleteMany") { const s = new Set(p.ids); data[p.tabela] = data[p.tabela].filter((o) => !s.has(o.id)); }
+    }
+  }
+  let enviando = false;
+  async function enviarFila() {
+    if (enviando || !nuvem() || !sessao) return 0;
+    enviando = true;
+    let n = 0;
+    try {
+      let f = lerFila();
+      while (f.length) {
+        await api(f[0].action, f[0].payload);
+        f = lerFila().slice(1);
+        gravarFila(f);
+        n++;
+      }
+    } catch { /* continua na fila; tenta de novo depois */ } finally { enviando = false; }
+    return n;
+  }
+  /** Grava na planilha; sem internet, guarda na fila e segue. */
+  async function gravarNuvem(action, payload) {
+    if (lerFila().length) { enfileirar(action, payload); enviarFila(); return; } // mantém a ordem
+    try { await api(action, payload); } catch (e) { if (e.code !== "REDE") throw e; enfileirar(action, payload); }
+  }
 
   async function api(action, payload, url = cfg.url) {
     if (!url) throw new Error("Endereço da planilha não configurado.");
@@ -217,7 +258,7 @@ const Store = (() => {
         redirect: "follow",
       });
     } catch {
-      throw new Error("Sem conexão com a planilha. Verifique a internet.");
+      throw new ErroRede("Sem conexão com a planilha. Verifique a internet.");
     }
     if (!res.ok) throw new Error(`Falha de comunicação (${res.status}).`);
     let json;
@@ -330,15 +371,20 @@ const Store = (() => {
 
     // ======== Dados ========
     async carregar() {
+      if (nuvem()) await enviarFila();
       data = nuvem() ? normalizar(await api("list")) : lerCacheLocal();
+      if (nuvem()) aplicarFila();
     },
+    /** Quantas alterações estão esperando internet para ir à planilha. */
+    get pendentes() { return nuvem() ? lerFila().length : 0; },
+    sincronizar: () => enviarFila(),
 
     get(tabela, id) { return data[tabela].find((o) => o.id === id) || null; },
 
     async salvar(tabela, entrada) {
       const existente = entrada.id ? this.get(tabela, entrada.id) : null;
       const o = NORM[tabela]({ ...existente, ...entrada, id: entrada.id || uid(), criadoEm: existente ? existente.criadoEm : agora() });
-      if (nuvem()) await api("upsert", { tabela, obj: o });
+      if (nuvem()) await gravarNuvem("upsert", { tabela, obj: o });
       const i = data[tabela].findIndex((x) => x.id === o.id);
       if (i >= 0) data[tabela][i] = o; else data[tabela].push(o);
       salvarCache();
@@ -346,14 +392,14 @@ const Store = (() => {
     },
 
     async excluir(tabela, id) {
-      if (nuvem()) await api("delete", { tabela, id });
+      if (nuvem()) await gravarNuvem("delete", { tabela, id });
       data[tabela] = data[tabela].filter((o) => o.id !== id);
       salvarCache();
     },
 
     async excluirVarios(tabela, lista) {
       if (!lista.length) return;
-      if (nuvem()) await api("deleteMany", { tabela, ids: lista });
+      if (nuvem()) await gravarNuvem("deleteMany", { tabela, ids: lista });
       const set = new Set(lista);
       data[tabela] = data[tabela].filter((o) => !set.has(o.id));
       salvarCache();

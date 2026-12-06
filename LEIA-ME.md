@@ -10,6 +10,16 @@ Sistema web que substitui a planilha "Fechamento de conta do dia 10". Você lan�
 
 Tem a mesma base do projeto *Controle de Peso*: HTML, CSS e JavaScript, com os dados no navegador ou numa **Planilha Google** via Apps Script. Também pode ser instalado no celular.
 
+## Novidades da versão 19
+
+- **⚡ Lançar rápido** (Início): escreva `mercado 271,11 nubank`, `remédio thomas 45,90 pix ontem` ou `tênis 300 3x inter`, ou cole a notificação do banco. O app preenche o Novo gasto para você conferir e salvar. `300 3x` = total de 300 em 3 parcelas; `3x de 100` = cada parcela é 100.
+- **Categoria aprendida:** além das palavras-chave, o app aprende com as palavras dos seus gastos anteriores. Se a descrição cita o Thomas, o "Gasto de" já vem marcado.
+- **↻ Lançar de novo:** ao abrir um gasto, copia tudo para um gasto novo com a data de hoje.
+- **📅 Agenda** (Início): faturas a vencer, dia de cobrar o fechamento, devoluções de empréstimo e o dia em que cada cartão fecha. Botão "Agenda do celular" baixa um arquivo `.ics` com lembretes um dia antes.
+- **Sem internet:** no modo Planilha, o que você salvar sem conexão fica guardado neste aparelho ("N alterações esperando internet" no rodapé do menu) e vai para a planilha sozinho quando a internet voltar. É preciso já estar dentro do app: o login precisa de internet.
+- **Gastos do Thomas:** o mês atual mostra a variação em relação ao mês anterior.
+- **Painel:** gráficos de pizza por categoria e por forma de pagamento.
+
 ## Novidades da versão 15
 
 > **Atualize o Apps Script antes de usar:** rode `clasp push` e depois, no editor do Apps Script, vá em *Implantar → Gerenciar implantações → editar → Nova versão*. Sem isso, salvar empréstimos, investimentos e os campos novos dá erro "Tabela inválida".

@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=18" />
-  <link rel="stylesheet" href="css/financas.css?v=18" />
+  <link rel="stylesheet" href="css/style.css?v=19" />
+  <link rel="stylesheet" href="css/financas.css?v=19" />
 </head>
 <body class="is-locked">
   <!-- Tela de login -->
@@ -178,6 +178,7 @@
       <footer class="modal__foot">
         <button type="button" class="btn btn--ghost" data-action="excluir-lanc" id="btnExcluirLanc" hidden>Excluir</button>
         <button type="button" class="btn btn--ghost" id="btnLancEmprestimo" hidden title="Não é gasto: é dinheiro que emprestei">É empréstimo →</button>
+        <button type="button" class="btn btn--ghost" id="btnLancRepetir" hidden title="Abre um gasto novo igual a este, com a data de hoje">↻ Lançar de novo</button>
         <span class="grow"></span>
         <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
         <button type="submit" class="btn btn--primary">Salvar</button>
@@ -631,6 +632,27 @@
     </form>
   </dialog>
 
+  <!-- Modal: lançamento rápido (escrever ou colar a notificação do banco) -->
+  <dialog class="modal modal--sm" id="dlgRapido" aria-labelledby="dlgRapidoTitle">
+    <form method="dialog" class="modal__box" id="formRapido" novalidate>
+      <header class="modal__head">
+        <h2 id="dlgRapidoTitle">⚡ Lançar rápido</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <label class="f"><span>Escreva o gasto ou cole a notificação do banco</span>
+          <textarea name="texto" id="rapidoTexto" rows="3" autocomplete="off" placeholder="mercado 271,11 nubank&#10;remédio thomas 45,90 pix ontem&#10;tênis 300 3x inter"></textarea></label>
+        <div class="row-btns"><button type="button" class="btn btn--ghost btn--sm" id="btnRapidoColar">📋 Colar</button></div>
+        <div id="rapidoPrevia" class="rapido-previa"></div>
+        <p class="hint">Entende valor (271,11), cartão pelo nome, parcelas (3x), data (12/01, ontem) e o nome do Thomas. Na próxima tela você confere tudo antes de salvar.</p>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn--primary">Continuar ›</button>
+      </footer>
+    </form>
+  </dialog>
+
   <!-- Modal: puxar gastos que já existem para "Gastos de" (ex.: Thomas) -->
   <dialog class="modal" id="dlgPuxar" aria-labelledby="dlgPuxarTitle">
     <form method="dialog" class="modal__box" id="formPuxar" novalidate>
@@ -738,32 +760,33 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <div class="loading" id="loading" hidden><span class="spinner"></span></div>
 
-  <script src="js/store.js?v=18"></script>
-  <script src="js/planilha-xlsx.js?v=18"></script>
+  <script src="js/store.js?v=19"></script>
+  <script src="js/planilha-xlsx.js?v=19"></script>
   <!-- Sistema dividido por assunto (a ordem importa: 90-eventos.js por último) -->
-  <script src="js/app/00-base.js?v=18"></script>
-  <script src="js/app/01-login.js?v=18"></script>
-  <script src="js/app/02-rotas.js?v=18"></script>
-  <script src="js/app/10-fechamento.js?v=18"></script>
-  <script src="js/app/11-inicio.js?v=18"></script>
-  <script src="js/app/12-ano.js?v=18"></script>
-  <script src="js/app/13-meses.js?v=18"></script>
-  <script src="js/app/14-ajustes.js?v=18"></script>
-  <script src="js/app/20-formularios.js?v=18"></script>
-  <script src="js/app/21-importar-fatura.js?v=18"></script>
-  <script src="js/app/22-importar-planilha.js?v=18"></script>
-  <script src="js/app/30-aparencia.js?v=18"></script>
-  <script src="js/app/31-link-consulta.js?v=18"></script>
-  <script src="js/app/32-limites-dividas.js?v=18"></script>
-  <script src="js/app/33-metas.js?v=18"></script>
-  <script src="js/app/34-relatorio-ir.js?v=18"></script>
-  <script src="js/app/40-dados.js?v=18"></script>
-  <script src="js/app/35-apresentacao.js?v=18"></script>
-  <script src="js/app/36-emprestimos.js?v=18"></script>
-  <script src="js/app/37-investimentos.js?v=18"></script>
-  <script src="js/app/38-acompanhar.js?v=18"></script>
-  <script src="js/app/39-painel.js?v=18"></script>
-  <script src="js/app/41-receita-busca-grupo.js?v=18"></script>
-  <script src="js/app/90-eventos.js?v=18"></script>
+  <script src="js/app/00-base.js?v=19"></script>
+  <script src="js/app/01-login.js?v=19"></script>
+  <script src="js/app/02-rotas.js?v=19"></script>
+  <script src="js/app/10-fechamento.js?v=19"></script>
+  <script src="js/app/11-inicio.js?v=19"></script>
+  <script src="js/app/12-ano.js?v=19"></script>
+  <script src="js/app/13-meses.js?v=19"></script>
+  <script src="js/app/14-ajustes.js?v=19"></script>
+  <script src="js/app/20-formularios.js?v=19"></script>
+  <script src="js/app/21-importar-fatura.js?v=19"></script>
+  <script src="js/app/22-importar-planilha.js?v=19"></script>
+  <script src="js/app/30-aparencia.js?v=19"></script>
+  <script src="js/app/31-link-consulta.js?v=19"></script>
+  <script src="js/app/32-limites-dividas.js?v=19"></script>
+  <script src="js/app/33-metas.js?v=19"></script>
+  <script src="js/app/34-relatorio-ir.js?v=19"></script>
+  <script src="js/app/40-dados.js?v=19"></script>
+  <script src="js/app/35-apresentacao.js?v=19"></script>
+  <script src="js/app/36-emprestimos.js?v=19"></script>
+  <script src="js/app/37-investimentos.js?v=19"></script>
+  <script src="js/app/38-acompanhar.js?v=19"></script>
+  <script src="js/app/39-painel.js?v=19"></script>
+  <script src="js/app/41-receita-busca-grupo.js?v=19"></script>
+  <script src="js/app/42-rapido-agenda.js?v=19"></script>
+  <script src="js/app/90-eventos.js?v=19"></script>
 </body>
 </html>

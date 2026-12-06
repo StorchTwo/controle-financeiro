@@ -17,7 +17,7 @@ function rota(aplicarCiclo = true) {
 
 // Cada tela "mora" num dos 4 itens do menu
 const MENU_DE = { inicio: "inicio", fechamento: "fechamento", lancamentos: "fechamento", pessoa: "fechamento", historico: "fechamento", relatorio: "fechamento", ano: "ano", meses: "meses", ajustes: "ajustes", fixas: "ajustes", metas: "inicio", ir: "ano",
-  painel: "painel", investimentos: "investimentos", emprestimos: "investimentos", acompanhar: "inicio" };
+  painel: "painel", investimentos: "investimentos", emprestimos: "investimentos", acompanhar: "inicio", agenda: "inicio" };
 
 function render() {
   if (document.body.classList.contains("is-locked")) return;
@@ -26,7 +26,7 @@ function render() {
   $("#meCiclo").textContent = `${cartoesAtivos().length} cartões`;
   document.body.classList.toggle("is-privado", privado);
   const telas = { inicio: telaInicio, fechamento: telaFechamento, lancamentos: telaLancamentos, pessoa: telaPessoa, fixas: telaFixas, historico: telaHistorico, ajustes: telaAjustes, ano: telaAno, meses: telaMeses, metas: telaMetas, ir: telaIR,
-    relatorio: telaRelatorio, painel: telaPainel, investimentos: telaInvestimentos, emprestimos: telaEmprestimos, acompanhar: telaAcompanhar };
+    relatorio: telaRelatorio, painel: telaPainel, investimentos: telaInvestimentos, emprestimos: telaEmprestimos, acompanhar: telaAcompanhar, agenda: telaAgenda };
   (telas[r.nome] || telaInicio)(r.id);
   atualizarDescricoes();
   agendarExtratos();

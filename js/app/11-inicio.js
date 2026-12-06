@@ -99,7 +99,9 @@ function telaInicio() {
     <section class="atalhos-inicio">
       <button type="button" class="atalho-btn atalho-btn--gasto" data-action="novo-lancamento"><span>➖</span>Novo gasto</button>
       <button type="button" class="atalho-btn atalho-btn--receita" data-action="nova-receita"><span>➕</span>Nova receita</button>
+      <button type="button" class="atalho-btn" data-action="lancar-rapido"><span>⚡</span>Lançar rápido</button>
       <button type="button" class="atalho-btn" data-action="novo-emprestimo"><span>🤝</span>Emprestei</button>
+      <a class="atalho-btn" href="#/agenda"><span>📅</span>Agenda${(() => { const n = eventosAgenda(7).filter((e) => (e.atrasado || !e.paga) && e.v).length; return n ? ` <em class="atalho-badge">${n}</em>` : ""; })()}</a>
       <button type="button" class="atalho-btn" data-action="buscar"><span>🔎</span>Buscar</button>
       <a class="atalho-btn" href="#/painel"><span>📊</span>Painel</a>
       <a class="atalho-btn" href="#/investimentos"><span>💰</span>Patrimônio</a>

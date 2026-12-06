@@ -120,6 +120,11 @@ function ligarEventos() {
   $("#formReceita").addEventListener("change", resumoReceita);
   $("#buscaTexto").addEventListener("input", desenharBusca);
   $("#formPuxar").addEventListener("submit", salvarPuxar);
+  $("#formRapido").addEventListener("submit", continuarRapido);
+  $("#rapidoTexto").addEventListener("input", desenharRapido);
+  $("#rapidoTexto").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#formRapido").requestSubmit(); } });
+  $("#btnRapidoColar").addEventListener("click", colarRapido);
+  $("#btnLancRepetir").addEventListener("click", repetirLanc);
   $("#puxarMes").addEventListener("change", () => desenharPuxar(true));
   $("#puxarFiltro").addEventListener("input", () => desenharPuxar());
   $("#puxarLista").addEventListener("change", resumoPuxar);
@@ -267,6 +272,8 @@ function ligarEventos() {
         abrirLanc(null, b.dataset.casa ? { casa: true } : b.dataset.para ? { para: b.dataset.para, categoria: "filhos" } : {}); break;
       case "nova-receita": abrirReceita(); break;
       case "buscar": abrirBusca(); break;
+      case "lancar-rapido": abrirRapido(); break;
+      case "agenda-ics": baixarAgendaIcs(); break;
       case "enviar-grupo": abrirGrupo(); break;
       case "desfazer-recebi": desfazerRecebi(pid); break;
       case "novo-emprestimo": abrirEmprestimo(); break;

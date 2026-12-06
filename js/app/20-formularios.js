@@ -77,6 +77,7 @@ function abrirLanc(l = null, extra = {}) {
   pickerPara(l.para || "");
   $("#btnExcluirLanc").hidden = novo;
   $("#btnLancEmprestimo").hidden = novo;
+  $("#btnLancRepetir").hidden = novo;
   // Abre "Mais opções" se o gasto usa alguma delas
   $("#lancMais").open = !novo && (l.casa || (l.valor || 0) < 0 || l.parcelaInicial > 1 || !!l.obs || f.dataset.cicloManual === "1");
   resumoLanc();

@@ -51,7 +51,8 @@ function telaAcompanhar() {
     <section class="kpis">
       <div class="card kpi kpi--destaque"><span>Total em ${a}</span><b class="num">${brl(total)}</b><small>${soma(meses, (m) => m.itens.length)} lançamentos</small></div>
       <div class="card kpi"><span>Média por mês</span><b class="num">${brl(media)}</b><small>${comGasto.length} meses com gastos</small></div>
-      ${atual ? `<div class="card kpi"><span>Este mês (${MESES[+hoje.slice(5) - 1]})</span><b class="num">${brl(atual.total)}</b><small>${atual.itens.length} itens</small></div>` : ""}
+      ${atual ? (() => { const ant = gastosDe(nome, +addCiclo(hoje, -1).slice(0, 4)).find((m) => m.c === addCiclo(hoje, -1)); const vAnt = ant ? ant.total : 0;
+        return `<div class="card kpi"><span>Este mês (${MESES[+hoje.slice(5) - 1]}) ${chipVar(variacao(atual.total, vAnt))}</span><b class="num">${brl(atual.total)}</b><small>${atual.itens.length} itens · ${curtoCiclo(addCiclo(hoje, -1))}: ${brl(vAnt)}</small></div>`; })() : ""}
       <div class="card kpi"><span>Maior categoria</span><b class="num">${cats.length ? `${iconeCat(cats[0][0])} ${brl(cats[0][1])}` : "—"}</b><small>${cats.length ? esc(nomeCat(cats[0][0])) : "sem gastos"}</small></div>
     </section>
     <section class="grid-2">

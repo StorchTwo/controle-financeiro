@@ -696,3 +696,32 @@ a.fatura__link:hover b { color: var(--accent); }
 .pz-cor { width: 12px; height: 12px; border-radius: 3px; display: block; }
 .pz-cor.pz--1 { background: var(--pz1); } .pz-cor.pz--2 { background: var(--pz2); } .pz-cor.pz--3 { background: var(--pz3); } .pz-cor.pz--4 { background: var(--pz4); } .pz-cor.pz--5 { background: var(--pz5); } .pz-cor.pz--6 { background: var(--pz6); } .pz-cor.pz--o { background: var(--pzo); }
 @media (max-width: 560px) { .pizza { grid-template-columns: 1fr; } .pizza svg { max-width: 220px; margin: 0 auto; } }
+/* Lançar rápido */
+.rapido-previa { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
+.rapido-chip { padding: 5px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; }
+#rapidoTexto { width: 100%; resize: vertical; font: inherit; }
+.atalho-btn { position: relative; }
+.atalho-badge { position: absolute; top: 6px; right: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--bad, #dc3c3d); color: #fff; font: 700 11px/18px system-ui, sans-serif; font-style: normal; text-align: center; }
+
+/* Sincronização: alterações esperando internet */
+.sync.is-pendente .sync__dot { background: #f2a600; animation: pulsar 1.6s ease-in-out infinite; }
+.sync.is-pendente { color: var(--text); }
+@keyframes pulsar { 50% { opacity: .35; } }
+
+/* Agenda */
+.agenda { list-style: none; margin: 0; padding: 6px 0; }
+.agenda__dia { display: grid; grid-template-columns: 130px 1fr; gap: 14px; padding: 12px 20px; border-top: 1px solid var(--line); }
+.agenda__dia:first-child { border-top: 0; }
+.agenda__dia.is-hoje { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.agenda__dia.is-passado .agenda__data { opacity: .7; }
+.agenda__data b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.agenda__data small { color: var(--muted); font-size: 12px; }
+.agenda__itens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.agenda__item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); border-left: 4px solid var(--k, var(--line)); }
+.agenda__item.is-ok { opacity: .6; }
+.agenda__item.is-atrasado { border-left-color: var(--bad, #dc3c3d); }
+.agenda__item.is-dica { background: transparent; border-left-style: dashed; font-size: 13px; color: var(--muted); }
+.agenda__item a { color: inherit; text-decoration: none; }
+.agenda__ic { font-size: 18px; }
+.kpi--alerta b { color: var(--bad, #dc3c3d); }
+@media (max-width: 640px) { .agenda__dia { grid-template-columns: 1fr; gap: 6px; padding: 12px 14px; } .agenda__item { flex-wrap: wrap; } }

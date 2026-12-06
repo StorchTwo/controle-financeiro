@@ -111,13 +111,31 @@ async function entrar() {
   loading(false);
   document.body.classList.remove("is-locked");
   ciclo = ciclo || cicloHoje();
-  const sync = $("#syncStatus");
-  sync.classList.toggle("is-cloud", Store.modo === "sheets");
-  $(".sync__text", sync).textContent = Store.modo === "sheets" ? "Planilha Google" : "Neste navegador";
+  mostrarSync();
   await migrarRegraFatura();
   render();
   apresentacaoSePrimeiraVez();
 }
+
+/** Rodapé do menu: onde estão os dados e se há algo esperando internet. */
+function mostrarSync() {
+  const sync = $("#syncStatus");
+  const n = Store.pendentes;
+  sync.classList.toggle("is-cloud", Store.modo === "sheets" && !n);
+  sync.classList.toggle("is-pendente", n > 0);
+  $(".sync__text", sync).textContent = n ? `${n} ${n === 1 ? "alteração esperando" : "alterações esperando"} internet` : Store.modo === "sheets" ? "Planilha Google" : "Neste navegador";
+  sync.title = n ? "Sem internet: o que você lançou está guardado neste aparelho e vai para a planilha sozinho quando a conexão voltar." : "";
+}
+window.addEventListener("cf-fila", mostrarSync);
+async function sincronizarAgora() {
+  if (!Store.pendentes || !navigator.onLine) return;
+  const antes = Store.pendentes;
+  await Store.sincronizar();
+  if (Store.pendentes < antes) { toast(Store.pendentes ? "Parte das alterações já foi para a planilha." : "Tudo enviado para a planilha ✓"); }
+  mostrarSync();
+}
+window.addEventListener("online", sincronizarAgora);
+setInterval(sincronizarAgora, 60 * 1000);
 
 async function sair() {
   await Store.logout();
