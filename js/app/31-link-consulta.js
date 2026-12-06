@@ -88,7 +88,7 @@ async function abrirLinkPessoa(pid) {
     <label class="f"><span>Link</span><input class="input" value="${esc(url)}" readonly id="linkPessoaUrl" /></label>
     <div class="row-btns">
       <button type="button" class="btn btn--primary" data-link="copiar">Copiar link</button>
-      <a class="btn btn--ghost btn--whats" target="_blank" rel="noopener" href="https://wa.me/${telWhats(p.telefone)}?text=${encodeURIComponent(msg)}">${ICON_WHATS}<span>Enviar no WhatsApp</span></a>
+      <a class="btn btn--ghost btn--whats" target="_blank" rel="noopener" href="${esc(linkWhats(p.telefone, msg))}">${ICON_WHATS}<span>Enviar no WhatsApp</span></a>
       <a class="btn btn--ghost" target="_blank" rel="noopener" href="${esc(url)}">Abrir</a>
     </div>
     ${aoVivo ? `<div class="row-btns"><button type="button" class="btn btn--ghost btn--sm" data-link="trocar">Trocar link (o antigo para de funcionar)</button>
@@ -112,3 +112,5 @@ async function abrirLinkPessoa(pid) {
 }
 
 const telWhats = (tel) => { let n = String(tel || "").replace(/\D/g, ""); if (n && n.length <= 11) n = "55" + n; return n; };
+// Link do WhatsApp. Usa api.whatsapp.com (o wa.me troca os emojis por "�" no WhatsApp do computador).
+const linkWhats = (tel, texto) => `https://api.whatsapp.com/send?${tel ? `phone=${telWhats(tel)}&` : ""}text=${encodeURIComponent(texto)}`;

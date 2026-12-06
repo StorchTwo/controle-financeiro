@@ -109,18 +109,21 @@ function desenharBusca() {
 // Mensagem para o grupo do WhatsApp: as dívidas de todos num lugar só
 // ==========================================================
 let grupoModo = "resumo";
-function textoGrupo(modo) {
+/** Números da mensagem do grupo (usados no texto e na imagem) */
+function dadosGrupo() {
   const c = ciclo;
   const R = resumo(c);
-  const mes = `${MESES[+c.slice(5) - 1]}/${c.slice(0, 4)}`;
-  const pix = Store.ajustes.pix;
-  const lista = R.lista.filter((r) => !r.pessoa.voce && (r.total > 0.009 || atrasoDe(r.id) > 0.009)).sort((a, b) => b.total - a.total);
+  const lista = R.lista.filter((r) => !r.pessoa.voce && (r.total > 0.009 || atrasoDe(r.id) > 0.009)).sort((a, b) => b.total - a.total)
+    .map((r) => { const atraso = atrasoDe(r.id); const falta = Math.max(r.falta, 0); return { r, atraso, falta, pago: falta <= 0.009 && atraso <= 0.009 }; });
+  return { c, mes: `${MESES[+c.slice(5) - 1]}/${c.slice(0, 4)}`, pix: Store.ajustes.pix, lista, geral: r2(soma(lista, (x) => x.falta + x.atraso)) };
+}
+function textoGrupo(modo) {
+  const G = dadosGrupo();
+  const { mes, pix } = G;
   const linhas = [`📋 *Fechamento de ${mes}*`, `Resumo do que cada um tem para acertar:`, ""];
-  let geral = 0;
-  for (const r of lista) {
-    const atraso = atrasoDe(r.id);
-    const falta = Math.max(r.falta, 0);
-    geral += falta + atraso;
+  const geral = G.geral;
+  const lista = G.lista;
+  for (const { r, atraso, falta } of lista) {
     const st = falta <= 0.009 && atraso <= 0.009 ? "✅ pago" : "";
     linhas.push(`👤 *${r.pessoa.nome}* — ${brl(r.total)}${st ? ` ${st}` : falta < r.total - 0.009 ? ` (já pagou ${brl(r.pago)}, falta *${brl(falta)}*)` : ""}`);
     if (atraso > 0.009) linhas.push(`   ⚠️ + ${brl(atraso)} de meses anteriores`);
@@ -139,7 +142,113 @@ function textoGrupo(modo) {
   return linhas.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+// ---------- Imagem (PNG) do resumo, para mandar no grupo ----------
+const COR_PESSOA = { verde: "#0a8a3a", azul: "#2563eb", laranja: "#e8641e", amarelo: "#c88a00", roxo: "#7c4ddb", rosa: "#d6457f", cinza: "#6b7280" };
+let imagemGrupo = null; // { blob, url, nome }
+
+function desenharImagemGrupo() {
+  const G = dadosGrupo();
+  const W = 1080, P = 64, FONTE = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+  const alturaLinha = (x) => (x.atraso > 0.009 ? 150 : 116);
+  const H = 250 + 40 + (G.lista.length ? soma(G.lista, alturaLinha) : 120) + 40 + (G.pix ? 250 : 190) + 70;
+  const cv = document.createElement("canvas");
+  const esc2 = 1; cv.width = W * esc2; cv.height = H * esc2;
+  const g = cv.getContext("2d");
+  g.scale(esc2, esc2);
+  const f = (peso, tam) => { g.font = `${peso} ${tam}px ${FONTE}`; };
+  const ret = (x, y, w, h, r, cor) => { g.fillStyle = cor; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  // Fundo e cabeçalho
+  g.fillStyle = "#eef2f7"; g.fillRect(0, 0, W, H);
+  const grad = g.createLinearGradient(0, 0, W, 250);
+  grad.addColorStop(0, "#0f1d45"); grad.addColorStop(1, "#1d4ed8");
+  g.fillStyle = grad; g.fillRect(0, 0, W, 250);
+  g.fillStyle = "rgba(255,255,255,.7)"; f(600, 28); g.fillText("FECHAMENTO DO MÊS", P, 92);
+  g.fillStyle = "#fff"; f(800, 60); g.fillText(cap(G.mes.replace("/", " de ")), P, 162);
+  g.fillStyle = "rgba(255,255,255,.8)"; f(400, 28); g.fillText("O que cada um tem para acertar", P, 210);
+  // Cartão com as pessoas
+  let y = 290;
+  const hLista = G.lista.length ? soma(G.lista, alturaLinha) : 120;
+  ret(P - 24, y - 10, W - 2 * (P - 24), hLista + 20, 28, "#fff");
+  if (!G.lista.length) { g.fillStyle = "#334155"; f(600, 34); g.fillText("Ninguém tem nada em aberto neste mês 🎉", P, y + 70); }
+  G.lista.forEach((x, i) => {
+    const h = alturaLinha(x);
+    const meio = y + 58;
+    if (i) { g.fillStyle = "#e5e9f0"; g.fillRect(P, y, W - 2 * P, 2); }
+    // Avatar
+    const cor = COR_PESSOA[x.r.pessoa.cor] || "#475569";
+    g.fillStyle = cor; g.beginPath(); g.arc(P + 34, meio, 34, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fff"; f(700, 28); g.textAlign = "center"; g.fillText(iniciais(x.r.pessoa.nome), P + 34, meio + 10); g.textAlign = "left";
+    // Nome e situação
+    let nome = x.r.pessoa.nome;
+    f(700, 36);
+    while (g.measureText(nome).width > 520 && nome.length > 4) nome = nome.slice(0, -2) + "…";
+    g.fillStyle = "#0f172a"; g.fillText(nome, P + 96, meio - 4);
+    const st = x.pago ? ["✓ Pago", "#0a7a30"] : x.r.pago > 0.009 && x.falta > 0.009 ? [`Pagou ${brl(x.r.pago)} · falta ${brl(x.falta)}`, "#a16207"] : x.falta > 0.009 ? ["Em aberto", "#a16207"] : ["Mês pago", "#0a7a30"];
+    f(600, 26); g.fillStyle = st[1]; g.fillText(st[0], P + 96, meio + 34);
+    // Valor do mês
+    g.textAlign = "right"; f(800, 40); g.fillStyle = x.pago ? "#64748b" : "#0f172a";
+    g.fillText(brl(x.r.total), W - P, meio + 12);
+    if (x.pago) { g.fillStyle = "#64748b"; g.fillRect(W - P - g.measureText(brl(x.r.total)).width, meio - 1, g.measureText(brl(x.r.total)).width, 3); }
+    g.textAlign = "left";
+    // Atraso
+    if (x.atraso > 0.009) {
+      ret(P + 96, meio + 52, W - 2 * P - 96, 40, 10, "#fdecec");
+      g.fillStyle = "#b42318"; f(600, 24); g.fillText(`⚠ + ${brl(x.atraso)} de meses anteriores`, P + 112, meio + 80);
+    }
+    y += h;
+  });
+  // Total e Pix
+  y = 290 + hLista + 50;
+  const hTot = G.pix ? 210 : 150;
+  ret(P - 24, y, W - 2 * (P - 24), hTot, 28, "#0f1d45");
+  g.fillStyle = "rgba(255,255,255,.75)"; f(600, 28); g.fillText("Total a receber", P, y + 56);
+  g.fillStyle = "#fff"; f(800, 62); g.fillText(brl(G.geral), P, y + 124);
+  if (G.pix) {
+    ret(P, y + 146, W - 2 * P, 46, 12, "rgba(255,255,255,.12)");
+    g.fillStyle = "#c7d7fe"; f(600, 26); g.fillText("Pix:", P + 18, y + 178);
+    g.fillStyle = "#fff"; f(700, 28); g.fillText(G.pix, P + 80, y + 178);
+  }
+  g.fillStyle = "#64748b"; f(400, 22); g.textAlign = "center";
+  g.fillText(`Gerado em ${dataBr(hojeIso())} · Qualquer dúvida, me chama no privado`, W / 2, H - 36);
+  g.textAlign = "left";
+  return { cv, nome: `fechamento-${G.c}.png` };
+}
+
+async function gerarImagemGrupo() {
+  const { cv, nome } = desenharImagemGrupo();
+  const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+  if (imagemGrupo) URL.revokeObjectURL(imagemGrupo.url);
+  imagemGrupo = { blob, nome, url: URL.createObjectURL(blob) };
+  $("#grupoImagem").innerHTML = `<img src="${imagemGrupo.url}" alt="Imagem do fechamento de ${esc(nomeCiclo(ciclo))}" />`;
+  $("#grupoImagemBox").hidden = false;
+  $("#grupoTexto").hidden = true;
+  const podeCompartilhar = !!(navigator.canShare && navigator.canShare({ files: [new File([blob], nome, { type: "image/png" })] }));
+  $("[data-grupo='compartilhar']").hidden = !podeCompartilhar;
+  $("[data-grupo='copiar-imagem']").hidden = !(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+  return imagemGrupo;
+}
+async function compartilharImagemGrupo() {
+  const im = imagemGrupo || (await gerarImagemGrupo());
+  try { await navigator.share({ files: [new File([im.blob], im.nome, { type: "image/png" })], title: `Fechamento de ${nomeCiclo(ciclo)}` }); }
+  catch (e) { if (e && e.name !== "AbortError") toast("Não deu para compartilhar. Use Baixar.", true); }
+}
+function baixarImagemGrupo() {
+  if (!imagemGrupo) return;
+  const a = document.createElement("a"); a.href = imagemGrupo.url; a.download = imagemGrupo.nome; a.click();
+  toast("Imagem baixada. No WhatsApp, anexe a imagem no grupo.");
+}
+async function copiarImagemGrupo() {
+  const im = imagemGrupo || (await gerarImagemGrupo());
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": im.blob })]); toast("Imagem copiada. No grupo do WhatsApp, aperte Ctrl+V."); }
+  catch { toast("Não deu para copiar a imagem. Use Baixar.", true); }
+}
+function voltarTextoGrupo() {
+  $("#grupoImagemBox").hidden = true;
+  $("#grupoTexto").hidden = false;
+}
+
 function abrirGrupo() {
+  voltarTextoGrupo();
   grupoModo = "resumo";
   $$("[data-grupo-modo]").forEach((b) => b.classList.toggle("is-active", b.dataset.grupoModo === grupoModo));
   $("#grupoTexto").value = textoGrupo(grupoModo);

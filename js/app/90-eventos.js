@@ -139,7 +139,12 @@ function ligarEventos() {
     const txt = $("#grupoTexto").value;
     if (b.dataset.grupo === "copiar") {
       try { await navigator.clipboard.writeText(txt); toast("Texto copiado. Cole no grupo."); } catch { $("#grupoTexto").select(); }
-    } else window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener");
+    } else if (b.dataset.grupo === "imagem") await gerarImagemGrupo();
+    else if (b.dataset.grupo === "compartilhar") await compartilharImagemGrupo();
+    else if (b.dataset.grupo === "baixar") baixarImagemGrupo();
+    else if (b.dataset.grupo === "copiar-imagem") await copiarImagemGrupo();
+    else if (b.dataset.grupo === "voltar-texto") voltarTextoGrupo();
+    else window.open(linkWhats("", txt), "_blank", "noopener");
   });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "/" || document.body.classList.contains("is-locked") || /input|textarea|select/i.test(e.target.tagName) || document.querySelector("dialog[open]")) return;

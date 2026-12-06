@@ -162,7 +162,7 @@ function cobrarEmprestimo(id) {
     e.prevista ? `📅 Combinado para: ${dataBr(e.prevista)}` : "",
     pix ? `\n🔑 Pix: ${pix}` : "",
   ].filter(Boolean).join("\n");
-  window.open(`https://wa.me/${telWhats(p ? p.telefone : "")}?text=${encodeURIComponent(txt)}`, "_blank", "noopener");
+  window.open(linkWhats(p ? p.telefone : "", txt), "_blank", "noopener");
 }
 
 /** Transforma um gasto lançado errado em empréstimo (o gasto sai do fechamento). */

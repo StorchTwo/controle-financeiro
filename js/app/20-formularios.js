@@ -356,7 +356,7 @@ function textoCobranca(pessoaId) {
 }
 
 function cobrar(pessoaId) {
-  window.open(`https://wa.me/${telWhats(pessoa(pessoaId).telefone)}?text=${encodeURIComponent(textoCobranca(pessoaId))}`, "_blank", "noopener");
+  window.open(linkWhats(pessoa(pessoaId).telefone, textoCobranca(pessoaId)), "_blank", "noopener");
 }
 
 /** Quanto a pessoa deve de meses anteriores ao fechamento aberto (até 12 meses) */

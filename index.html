@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=21" />
-  <link rel="stylesheet" href="css/financas.css?v=21" />
+  <link rel="stylesheet" href="css/style.css?v=22" />
+  <link rel="stylesheet" href="css/financas.css?v=22" />
 </head>
 <body class="is-locked">
   <!-- Tela de login -->
@@ -704,10 +704,21 @@
           <button type="button" data-grupo-modo="detalhado">Detalhado (item por item)</button>
         </div>
         <textarea id="grupoTexto" class="input grupo-texto" rows="14"></textarea>
+        <div id="grupoImagemBox" class="grupo-imagem" hidden>
+          <div id="grupoImagem"></div>
+          <div class="row-btns">
+            <button type="button" class="btn btn--whats-cheio" data-grupo="compartilhar" hidden>Enviar imagem…</button>
+            <button type="button" class="btn btn--ghost" data-grupo="copiar-imagem">Copiar imagem</button>
+            <button type="button" class="btn btn--ghost" data-grupo="baixar">⬇ Baixar PNG</button>
+            <button type="button" class="btn btn--ghost" data-grupo="voltar-texto">← Voltar ao texto</button>
+          </div>
+          <p class="hint">No celular, <b>Enviar imagem…</b> abre a lista de apps: escolha o WhatsApp e o grupo. No computador, <b>Copiar imagem</b> e cole (Ctrl+V) no grupo.</p>
+        </div>
         <p class="hint">Ao abrir o WhatsApp, escolha o <b>grupo</b> e envie. Dá para editar o texto aqui antes.</p>
       </div>
       <footer class="modal__foot">
-        <button type="button" class="btn btn--ghost" data-grupo="copiar">Copiar</button>
+        <button type="button" class="btn btn--ghost" data-grupo="copiar">Copiar texto</button>
+        <button type="button" class="btn btn--ghost" data-grupo="imagem">🖼 Imagem</button>
         <span class="grow"></span>
         <button type="button" class="btn btn--whats-cheio" data-grupo="enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5A11 11 0 0 0 3.2 17.1L2 22l5-1.3A11 11 0 1 0 20.5 3.5Z" fill="currentColor" stroke="none"/></svg><span>Abrir WhatsApp</span></button>
       </footer>
@@ -760,33 +771,33 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <div class="loading" id="loading" hidden><span class="spinner"></span></div>
 
-  <script src="js/store.js?v=21"></script>
-  <script src="js/planilha-xlsx.js?v=21"></script>
+  <script src="js/store.js?v=22"></script>
+  <script src="js/planilha-xlsx.js?v=22"></script>
   <!-- Sistema dividido por assunto (a ordem importa: 90-eventos.js por último) -->
-  <script src="js/app/00-base.js?v=21"></script>
-  <script src="js/app/01-login.js?v=21"></script>
-  <script src="js/app/02-rotas.js?v=21"></script>
-  <script src="js/app/10-fechamento.js?v=21"></script>
-  <script src="js/app/11-inicio.js?v=21"></script>
-  <script src="js/app/12-ano.js?v=21"></script>
-  <script src="js/app/13-meses.js?v=21"></script>
-  <script src="js/app/14-ajustes.js?v=21"></script>
-  <script src="js/app/20-formularios.js?v=21"></script>
-  <script src="js/app/21-importar-fatura.js?v=21"></script>
-  <script src="js/app/22-importar-planilha.js?v=21"></script>
-  <script src="js/app/30-aparencia.js?v=21"></script>
-  <script src="js/app/31-link-consulta.js?v=21"></script>
-  <script src="js/app/32-limites-dividas.js?v=21"></script>
-  <script src="js/app/33-metas.js?v=21"></script>
-  <script src="js/app/34-relatorio-ir.js?v=21"></script>
-  <script src="js/app/40-dados.js?v=21"></script>
-  <script src="js/app/35-apresentacao.js?v=21"></script>
-  <script src="js/app/36-emprestimos.js?v=21"></script>
-  <script src="js/app/37-investimentos.js?v=21"></script>
-  <script src="js/app/38-acompanhar.js?v=21"></script>
-  <script src="js/app/39-painel.js?v=21"></script>
-  <script src="js/app/41-receita-busca-grupo.js?v=21"></script>
-  <script src="js/app/42-rapido-agenda.js?v=21"></script>
-  <script src="js/app/90-eventos.js?v=21"></script>
+  <script src="js/app/00-base.js?v=22"></script>
+  <script src="js/app/01-login.js?v=22"></script>
+  <script src="js/app/02-rotas.js?v=22"></script>
+  <script src="js/app/10-fechamento.js?v=22"></script>
+  <script src="js/app/11-inicio.js?v=22"></script>
+  <script src="js/app/12-ano.js?v=22"></script>
+  <script src="js/app/13-meses.js?v=22"></script>
+  <script src="js/app/14-ajustes.js?v=22"></script>
+  <script src="js/app/20-formularios.js?v=22"></script>
+  <script src="js/app/21-importar-fatura.js?v=22"></script>
+  <script src="js/app/22-importar-planilha.js?v=22"></script>
+  <script src="js/app/30-aparencia.js?v=22"></script>
+  <script src="js/app/31-link-consulta.js?v=22"></script>
+  <script src="js/app/32-limites-dividas.js?v=22"></script>
+  <script src="js/app/33-metas.js?v=22"></script>
+  <script src="js/app/34-relatorio-ir.js?v=22"></script>
+  <script src="js/app/40-dados.js?v=22"></script>
+  <script src="js/app/35-apresentacao.js?v=22"></script>
+  <script src="js/app/36-emprestimos.js?v=22"></script>
+  <script src="js/app/37-investimentos.js?v=22"></script>
+  <script src="js/app/38-acompanhar.js?v=22"></script>
+  <script src="js/app/39-painel.js?v=22"></script>
+  <script src="js/app/41-receita-busca-grupo.js?v=22"></script>
+  <script src="js/app/42-rapido-agenda.js?v=22"></script>
+  <script src="js/app/90-eventos.js?v=22"></script>
 </body>
 </html>
