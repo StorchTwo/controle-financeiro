@@ -7,6 +7,21 @@
 // ==========================================================
 const ICON_WHATS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5A11 11 0 0 0 3.2 17.1L2 22l5-1.3A11 11 0 1 0 20.5 3.5Zm-8.5 17a9 9 0 0 1-4.6-1.3l-.3-.2-3 .8.8-2.9-.2-.3a9 9 0 1 1 7.3 3.9Zm5-6.7c-.3-.1-1.6-.8-1.9-.9s-.4-.1-.6.1l-.8 1c-.2.2-.3.2-.6.1a7.4 7.4 0 0 1-3.7-3.2c-.3-.5.3-.5.8-1.5.1-.2 0-.3 0-.5l-.9-2c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3Z" fill="currentColor" stroke="none"/></svg>`;
 
+// Organizar: mostra setas ◀ ▶ em cada pessoa para mudar a ordem (vale para o app todo)
+let organizando = false;
+const pessoasDaCasa = () => D().pessoas.filter((p) => p.grupo === "casa").sort((a, b) => (b.ativo - a.ativo) || a.ordem - b.ordem || (b.voce - a.voce) || a.nome.localeCompare(b.nome));
+async function moverPessoa(id, dir) {
+  const lista = pessoasDaCasa();
+  const i = lista.findIndex((p) => p.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= lista.length) return;
+  [lista[i], lista[j]] = [lista[j], lista[i]];
+  const mudar = lista.map((p, k) => ({ p, ordem: k + 1 })).filter((x) => x.p.ordem !== x.ordem);
+  await tarefa(async () => { for (const x of mudar) await Store.salvar("pessoas", { ...x.p, ordem: x.ordem }); }, null);
+  render();
+  const el = document.querySelector(`.pcard[data-id="${id}"]`);
+  if (el) { el.classList.add("is-movido"); el.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+}
+
 function telaFechamento() {
   if (!D().pessoas.length) return telaBoasVindas();
   const R = resumo(ciclo);
@@ -14,6 +29,7 @@ function telaFechamento() {
   topo(`Faturas que vencem em ${MESES[+ciclo.slice(5) - 1]}${ciclo === cicloHoje() ? " · <b>mês atual</b>" : ""}`,
     `Fechamento de ${nomeCiclo(ciclo)}`,
     navCiclo() + `
+    <button type="button" class="btn ${organizando ? "btn--primary" : "btn--ghost"}" data-action="organizar-pessoas" aria-pressed="${organizando}" title="Mudar a ordem das pessoas">${organizando ? "✓ Pronto" : "⇄ Organizar"}</button>
     <button type="button" class="btn btn--ghost btn--whats" data-action="enviar-grupo">${ICON_WHATS}<span>Enviar no grupo</span></button>
     <button type="button" class="btn btn--ghost btn--hide-sm" data-action="exportar-csv">Exportar CSV</button>
     <button type="button" class="btn btn--ghost btn--hide-sm" data-action="imprimir">Imprimir</button>`);
@@ -21,7 +37,8 @@ function telaFechamento() {
   const varia = A.total > 0 ? ((R.total - A.total) / A.total) * 100 : null;
   const kVar = varia === null ? "" : `${varia >= 0 ? "+" : ""}${varia.toFixed(0).replace(".", ",")}% vs. ${curtoCiclo(A.c)}`;
 
-  const casaP = R.lista.filter((r) => r.pessoa.grupo === "casa" && (r.pessoa.ativo || r.total || r.pago));
+  const posicao = new Map(pessoasDaCasa().map((p, i) => [p.id, i]));
+  const casaP = R.lista.filter((r) => r.pessoa.grupo === "casa" && (r.pessoa.ativo || r.total || r.pago)).sort((a, b) => (posicao.get(a.id) ?? 999) - (posicao.get(b.id) ?? 999));
   const outrosP = R.lista.filter((r) => r.pessoa.grupo === "outros" && (r.total || r.pago));
 
   const itensCasa = R.itens.filter((i) => i.casa);
@@ -48,8 +65,9 @@ function telaFechamento() {
 
     ${ultimas.length ? `<div class="faixa"><span class="medalha medalha--sm">🎉</span><span>Última parcela neste fechamento: ${ultimas.map((i) => `<b>${esc(i.descricao)}</b> (${i.parcela})`).join(", ")}</span></div>` : ""}
 
-    <section class="pcards">
-      ${casaP.map((r) => cartaoPessoa(r)).join("")}
+    ${organizando ? `<p class="note">⇄ Use as setas ◀ ▶ para mudar a ordem das pessoas. A ordem vale para o app todo. Quem está em "Outros" fica sempre no último cartão. Toque em <b>✓ Pronto</b> quando terminar.</p>` : ""}
+    <section class="pcards ${organizando ? "is-organizando" : ""}">
+      ${casaP.map((r, i) => cartaoPessoa(r, organizando ? { primeiro: i === 0, ultimo: i === casaP.length - 1 } : null)).join("")}
       ${outrosP.length ? cartaoOutros(outrosP) : ""}
     </section>
 
@@ -93,13 +111,18 @@ function tagsItem(i) {
   ].join(" ");
 }
 
-function cartaoPessoa(r) {
+function cartaoPessoa(r, mover = null) {
   const p = r.pessoa;
   const st = statusPessoa(r, ciclo);
   const pct = r.total > 0 ? Math.min(100, (r.pago / r.total) * 100) : 0;
   const top = [...r.itens].sort((a, b) => Math.abs(b.parte) - Math.abs(a.parte)).slice(0, 5);
   return `
-    <article class="card pcard cor-${esc(p.cor)}">
+    <article class="card pcard cor-${esc(p.cor)}" data-id="${p.id}">
+      ${mover ? `<div class="pcard__mover">
+        <button type="button" class="icon-btn" data-action="mover-pessoa" data-id="${p.id}" data-dir="-1" ${mover.primeiro ? "disabled" : ""} aria-label="Mover ${esc(p.nome)} para antes" title="Mover para antes">◀</button>
+        <span>Mover ${esc(p.nome.split(" ")[0])}</span>
+        <button type="button" class="icon-btn" data-action="mover-pessoa" data-id="${p.id}" data-dir="1" ${mover.ultimo ? "disabled" : ""} aria-label="Mover ${esc(p.nome)} para depois" title="Mover para depois">▶</button>
+      </div>` : ""}
       <a class="pcard__head" href="#/pessoa/${p.id}?c=${ciclo}">
         <span class="avatar">${esc(iniciais(p.nome))}</span>
         <div class="grow"><b>${esc(p.nome)}</b><small>${r.itens.length} ${r.itens.length === 1 ? "item" : "itens"}</small></div>

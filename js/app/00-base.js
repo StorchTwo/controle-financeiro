@@ -209,7 +209,8 @@ async function migrarRegraFatura() {
 
 // ---------- pessoas ----------
 const pessoa = (id) => Store.get("pessoas", id);
-const pessoasAtivas = () => D().pessoas.filter((p) => p.ativo).sort((a, b) => (b.voce - a.voce) || a.ordem - b.ordem || a.nome.localeCompare(b.nome));
+// Ordem escolhida em Fechamento → "⇄ Organizar" (em empate, "você" primeiro)
+const pessoasAtivas = () => D().pessoas.filter((p) => p.ativo).sort((a, b) => a.ordem - b.ordem || (b.voce - a.voce) || a.nome.localeCompare(b.nome));
 const eu = () => D().pessoas.find((p) => p.voce) || null;
 const moradores = () => pessoasAtivas().filter((p) => p.morador);
 const ids = (csv) => String(csv || "").split(",").map((s) => s.trim()).filter(Boolean);

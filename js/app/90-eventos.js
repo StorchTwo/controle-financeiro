@@ -273,6 +273,8 @@ function ligarEventos() {
       case "nova-receita": abrirReceita(); break;
       case "buscar": abrirBusca(); break;
       case "lancar-rapido": abrirRapido(); break;
+      case "organizar-pessoas": organizando = !organizando; render(); break;
+      case "mover-pessoa": moverPessoa(b.dataset.id, +b.dataset.dir); break;
       case "agenda-ics": baixarAgendaIcs(); break;
       case "enviar-grupo": abrirGrupo(); break;
       case "desfazer-recebi": desfazerRecebi(pid); break;

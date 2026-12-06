@@ -725,3 +725,13 @@ a.fatura__link:hover b { color: var(--accent); }
 .agenda__ic { font-size: 18px; }
 .kpi--alerta b { color: var(--bad, #dc3c3d); }
 @media (max-width: 640px) { .agenda__dia { grid-template-columns: 1fr; gap: 6px; padding: 12px 14px; } .agenda__item { flex-wrap: wrap; } }
+/* Fechamento: organizar a ordem das pessoas */
+.pcard__mover { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px -6px 8px; padding: 4px; border-radius: 10px; background: var(--surface-2); border: 1px dashed var(--accent); font-size: 12.5px; color: var(--muted); }
+.pcard__mover .icon-btn { width: 36px; height: 32px; font-size: 14px; }
+.pcard__mover .icon-btn:disabled { opacity: .3; cursor: default; }
+.pcards.is-organizando .pcard { outline: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+.pcard.is-movido { animation: movido .6s ease; }
+@keyframes movido { 0% { transform: scale(.97); box-shadow: 0 0 0 3px var(--accent); } 100% { transform: none; } }
+/* Botões do cartão da pessoa não cortam mais ("Cobrar") */
+.pcard__foot { flex-wrap: wrap; }
+.pcard__foot .btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
