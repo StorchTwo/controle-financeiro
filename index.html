@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=22" />
-  <link rel="stylesheet" href="css/financas.css?v=22" />
+  <link rel="stylesheet" href="css/style.css?v=23" />
+  <link rel="stylesheet" href="css/financas.css?v=23" />
 </head>
 <body class="is-locked">
   <!-- Tela de login -->
@@ -725,6 +725,37 @@
     </div>
   </dialog>
 
+  <!-- Modal: cobrar uma pessoa (texto ou imagem) -->
+  <dialog class="modal" id="dlgCobrar" aria-labelledby="dlgCobrarTitle">
+    <div class="modal__box">
+      <header class="modal__head">
+        <h2 id="dlgCobrarTitle">Cobrar</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button>
+      </header>
+      <div class="modal__body stack">
+        <p class="hint" id="cobrarPara"></p>
+        <textarea id="cobrarTexto" class="input grupo-texto" rows="14"></textarea>
+        <div id="cobrarImagemBox" class="grupo-imagem" hidden>
+          <div id="cobrarImagem"></div>
+          <div class="row-btns">
+            <button type="button" class="btn btn--whats-cheio" data-cobrar="compartilhar" hidden>Enviar imagem…</button>
+            <button type="button" class="btn btn--primary" data-cobrar="copiar-abrir">Copiar imagem e abrir WhatsApp</button>
+            <button type="button" class="btn btn--ghost" data-cobrar="copiar-imagem">Copiar imagem</button>
+            <button type="button" class="btn btn--ghost" data-cobrar="baixar">⬇ Baixar PNG</button>
+            <button type="button" class="btn btn--ghost" data-cobrar="voltar-texto">← Voltar ao texto</button>
+          </div>
+          <p class="hint">No celular, <b>Enviar imagem…</b> abre a lista de apps: escolha o WhatsApp e a pessoa. No computador, <b>Copiar imagem e abrir WhatsApp</b> abre a conversa: é só apertar Ctrl+V e enviar.</p>
+        </div>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--ghost" data-cobrar="copiar">Copiar texto</button>
+        <button type="button" class="btn btn--ghost" data-cobrar="imagem">🖼 Imagem</button>
+        <span class="grow"></span>
+        <button type="button" class="btn btn--whats-cheio" data-cobrar="enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5A11 11 0 0 0 3.2 17.1L2 22l5-1.3A11 11 0 1 0 20.5 3.5Z" fill="currentColor" stroke="none"/></svg><span>Enviar texto</span></button>
+      </footer>
+    </div>
+  </dialog>
+
   <!-- Modal: confirmação -->
   <dialog class="modal modal--sm" id="dlgConfirm">
     <form method="dialog" class="modal__box">
@@ -771,33 +802,33 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <div class="loading" id="loading" hidden><span class="spinner"></span></div>
 
-  <script src="js/store.js?v=22"></script>
-  <script src="js/planilha-xlsx.js?v=22"></script>
+  <script src="js/store.js?v=23"></script>
+  <script src="js/planilha-xlsx.js?v=23"></script>
   <!-- Sistema dividido por assunto (a ordem importa: 90-eventos.js por último) -->
-  <script src="js/app/00-base.js?v=22"></script>
-  <script src="js/app/01-login.js?v=22"></script>
-  <script src="js/app/02-rotas.js?v=22"></script>
-  <script src="js/app/10-fechamento.js?v=22"></script>
-  <script src="js/app/11-inicio.js?v=22"></script>
-  <script src="js/app/12-ano.js?v=22"></script>
-  <script src="js/app/13-meses.js?v=22"></script>
-  <script src="js/app/14-ajustes.js?v=22"></script>
-  <script src="js/app/20-formularios.js?v=22"></script>
-  <script src="js/app/21-importar-fatura.js?v=22"></script>
-  <script src="js/app/22-importar-planilha.js?v=22"></script>
-  <script src="js/app/30-aparencia.js?v=22"></script>
-  <script src="js/app/31-link-consulta.js?v=22"></script>
-  <script src="js/app/32-limites-dividas.js?v=22"></script>
-  <script src="js/app/33-metas.js?v=22"></script>
-  <script src="js/app/34-relatorio-ir.js?v=22"></script>
-  <script src="js/app/40-dados.js?v=22"></script>
-  <script src="js/app/35-apresentacao.js?v=22"></script>
-  <script src="js/app/36-emprestimos.js?v=22"></script>
-  <script src="js/app/37-investimentos.js?v=22"></script>
-  <script src="js/app/38-acompanhar.js?v=22"></script>
-  <script src="js/app/39-painel.js?v=22"></script>
-  <script src="js/app/41-receita-busca-grupo.js?v=22"></script>
-  <script src="js/app/42-rapido-agenda.js?v=22"></script>
-  <script src="js/app/90-eventos.js?v=22"></script>
+  <script src="js/app/00-base.js?v=23"></script>
+  <script src="js/app/01-login.js?v=23"></script>
+  <script src="js/app/02-rotas.js?v=23"></script>
+  <script src="js/app/10-fechamento.js?v=23"></script>
+  <script src="js/app/11-inicio.js?v=23"></script>
+  <script src="js/app/12-ano.js?v=23"></script>
+  <script src="js/app/13-meses.js?v=23"></script>
+  <script src="js/app/14-ajustes.js?v=23"></script>
+  <script src="js/app/20-formularios.js?v=23"></script>
+  <script src="js/app/21-importar-fatura.js?v=23"></script>
+  <script src="js/app/22-importar-planilha.js?v=23"></script>
+  <script src="js/app/30-aparencia.js?v=23"></script>
+  <script src="js/app/31-link-consulta.js?v=23"></script>
+  <script src="js/app/32-limites-dividas.js?v=23"></script>
+  <script src="js/app/33-metas.js?v=23"></script>
+  <script src="js/app/34-relatorio-ir.js?v=23"></script>
+  <script src="js/app/40-dados.js?v=23"></script>
+  <script src="js/app/35-apresentacao.js?v=23"></script>
+  <script src="js/app/36-emprestimos.js?v=23"></script>
+  <script src="js/app/37-investimentos.js?v=23"></script>
+  <script src="js/app/38-acompanhar.js?v=23"></script>
+  <script src="js/app/39-painel.js?v=23"></script>
+  <script src="js/app/41-receita-busca-grupo.js?v=23"></script>
+  <script src="js/app/42-rapido-agenda.js?v=23"></script>
+  <script src="js/app/90-eventos.js?v=23"></script>
 </body>
 </html>

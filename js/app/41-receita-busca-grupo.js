@@ -214,37 +214,183 @@ function desenharImagemGrupo() {
   return { cv, nome: `fechamento-${G.c}.png` };
 }
 
-async function gerarImagemGrupo() {
-  const { cv, nome } = desenharImagemGrupo();
+// ---------- Mostrar / enviar uma imagem gerada (grupo ou cobrança de uma pessoa) ----------
+// dlg = "grupo" ou "cobrar": usa #<dlg>Texto, #<dlg>ImagemBox, #<dlg>Imagem e os botões [data-<dlg>=…]
+async function mostrarImagem(dlg, cv, nome, alt) {
   const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
   if (imagemGrupo) URL.revokeObjectURL(imagemGrupo.url);
   imagemGrupo = { blob, nome, url: URL.createObjectURL(blob) };
-  $("#grupoImagem").innerHTML = `<img src="${imagemGrupo.url}" alt="Imagem do fechamento de ${esc(nomeCiclo(ciclo))}" />`;
-  $("#grupoImagemBox").hidden = false;
-  $("#grupoTexto").hidden = true;
+  $(`#${dlg}Imagem`).innerHTML = `<img src="${imagemGrupo.url}" alt="${esc(alt)}" />`;
+  $(`#${dlg}ImagemBox`).hidden = false;
+  $(`#${dlg}Texto`).hidden = true;
   const podeCompartilhar = !!(navigator.canShare && navigator.canShare({ files: [new File([blob], nome, { type: "image/png" })] }));
-  $("[data-grupo='compartilhar']").hidden = !podeCompartilhar;
-  $("[data-grupo='copiar-imagem']").hidden = !(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+  $(`[data-${dlg}='compartilhar']`).hidden = !podeCompartilhar;
+  $(`[data-${dlg}='copiar-imagem']`).hidden = !podeCopiarImagem();
   return imagemGrupo;
 }
-async function compartilharImagemGrupo() {
-  const im = imagemGrupo || (await gerarImagemGrupo());
-  try { await navigator.share({ files: [new File([im.blob], im.nome, { type: "image/png" })], title: `Fechamento de ${nomeCiclo(ciclo)}` }); }
+const podeCopiarImagem = () => !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+async function compartilharImagem(titulo) {
+  const im = imagemGrupo;
+  if (!im) return;
+  try { await navigator.share({ files: [new File([im.blob], im.nome, { type: "image/png" })], title: titulo }); }
   catch (e) { if (e && e.name !== "AbortError") toast("Não deu para compartilhar. Use Baixar.", true); }
 }
-function baixarImagemGrupo() {
+function baixarImagem() {
   if (!imagemGrupo) return;
   const a = document.createElement("a"); a.href = imagemGrupo.url; a.download = imagemGrupo.nome; a.click();
-  toast("Imagem baixada. No WhatsApp, anexe a imagem no grupo.");
+  toast("Imagem baixada. No WhatsApp, anexe a imagem na conversa.");
 }
-async function copiarImagemGrupo() {
-  const im = imagemGrupo || (await gerarImagemGrupo());
-  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": im.blob })]); toast("Imagem copiada. No grupo do WhatsApp, aperte Ctrl+V."); }
-  catch { toast("Não deu para copiar a imagem. Use Baixar.", true); }
+async function copiarImagem(msgOk = "Imagem copiada. Na conversa do WhatsApp, aperte Ctrl+V.") {
+  if (!imagemGrupo) return false;
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": imagemGrupo.blob })]); if (msgOk) toast(msgOk); return true; }
+  catch { toast("Não deu para copiar a imagem. Use Baixar.", true); return false; }
 }
-function voltarTextoGrupo() {
-  $("#grupoImagemBox").hidden = true;
-  $("#grupoTexto").hidden = false;
+function voltarTexto(dlg) {
+  $(`#${dlg}ImagemBox`).hidden = true;
+  $(`#${dlg}Texto`).hidden = false;
+}
+
+// Grupo
+const gerarImagemGrupo = () => { const { cv, nome } = desenharImagemGrupo(); return mostrarImagem("grupo", cv, nome, `Imagem do fechamento de ${nomeCiclo(ciclo)}`); };
+const compartilharImagemGrupo = () => compartilharImagem(`Fechamento de ${nomeCiclo(ciclo)}`);
+const baixarImagemGrupo = baixarImagem;
+const copiarImagemGrupo = () => copiarImagem("Imagem copiada. No grupo do WhatsApp, aperte Ctrl+V.");
+const voltarTextoGrupo = () => voltarTexto("grupo");
+
+// ==========================================================
+// Cobrança de uma pessoa: texto ou imagem
+// ==========================================================
+let cobrarId = "";
+const tituloGrupoImg = (t) => t.replace(/\*/g, "").replace(/^\S+\s/, "").trim(); // tira o emoji e os asteriscos
+
+function desenharImagemPessoa(pid) {
+  const r = resumo(ciclo).pp.get(pid);
+  const p = pessoa(pid);
+  const pix = Store.ajustes.pix;
+  const atraso = atrasoDe(pid);
+  const grupos = gruposWhats(r ? r.itens : []);
+  const fut = parcelasFuturas(pid, ciclo).slice(0, 6);
+  const W = 1080, P = 64, FONTE = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+  const LH = 66, LG = 64;
+  const resumoLinhas = [["Total do mês", brl(r ? r.total : 0), "#0f172a"]];
+  if (r && r.pago > 0.009) resumoLinhas.push(["Já recebido", "− " + brl(r.pago), "#0a7a30"]);
+  if (atraso > 0.009) resumoLinhas.push(["Meses anteriores em aberto", "+ " + brl(atraso), "#b42318"]);
+  const falta = r2(Math.max(r ? r.falta : 0, 0) + atraso);
+  const hItens = grupos.length ? soma(grupos, (gr) => LG + gr.lista.length * LH + (gr.lista.length > 1 ? 44 : 0)) + 20 : 120;
+  const hResumo = 40 + resumoLinhas.length * 52 + 150;
+  const hFut = fut.length ? 90 + fut.length * 48 : 0;
+  const H = 250 + 40 + hItens + 40 + hResumo + (hFut ? hFut + 30 : 0) + (pix ? 100 : 0) + 80;
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  const f = (peso, tam) => { g.font = `${peso} ${tam}px ${FONTE}`; };
+  const ret = (x, y, w, h, rr, cor) => { g.fillStyle = cor; g.beginPath(); g.roundRect(x, y, w, h, rr); g.fill(); };
+  const corta = (t, max) => { let s = t; while (g.measureText(s).width > max && s.length > 4) s = s.slice(0, -2); return s === t ? t : s + "…"; };
+  const direita = (t, x, y) => { g.textAlign = "right"; g.fillText(t, x, y); g.textAlign = "left"; };
+  // Fundo e cabeçalho
+  g.fillStyle = "#eef2f7"; g.fillRect(0, 0, W, H);
+  const grad = g.createLinearGradient(0, 0, W, 250);
+  grad.addColorStop(0, "#0f1d45"); grad.addColorStop(1, "#1d4ed8");
+  g.fillStyle = grad; g.fillRect(0, 0, W, 250);
+  const cor = COR_PESSOA[p.cor] || "#475569";
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(W - P - 56, 125, 60, 0, Math.PI * 2); g.fill();
+  g.fillStyle = cor; g.beginPath(); g.arc(W - P - 56, 125, 54, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#fff"; f(800, 42); g.textAlign = "center"; g.fillText(iniciais(p.nome), W - P - 56, 140); g.textAlign = "left";
+  g.fillStyle = "rgba(255,255,255,.7)"; f(600, 28); g.fillText(`FECHAMENTO DE ${MESES[+ciclo.slice(5) - 1].toUpperCase()}/${ciclo.slice(0, 4)}`, P, 92);
+  g.fillStyle = "#fff"; f(800, 60); g.fillText(corta(p.nome, W - 2 * P - 160), P, 162);
+  g.fillStyle = "rgba(255,255,255,.8)"; f(400, 28); g.fillText("Seu resumo do mês, item por item", P, 210);
+  // Itens por grupo
+  let y = 290;
+  ret(P - 24, y - 10, W - 2 * (P - 24), hItens, 28, "#fff");
+  if (!grupos.length) { g.fillStyle = "#334155"; f(600, 32); g.fillText("Nada neste fechamento.", P, y + 70); }
+  grupos.forEach((gr) => {
+    y += 18;
+    f(800, 24); g.fillStyle = "#1d4ed8"; g.fillText(tituloGrupoImg(gr.titulo).toUpperCase(), P, y + 28);
+    y += LG - 18;
+    gr.lista.forEach((i) => {
+      const det = [];
+      if (i.parcela) { const [k, n] = i.parcela.split("/"); det.push(`parcela ${k} de ${n}${i.faltam > 0 ? "" : " · última"}`); }
+      if (i.ids.length > 1) det.push(`${brl(i.valor)} ÷ ${i.ids.length}`);
+      f(600, 32); g.fillStyle = "#0f172a"; g.fillText(corta(i.descricao, det.length ? 560 : 700), P, y + 36);
+      if (det.length) { const w = Math.min(560, g.measureText(corta(i.descricao, 560)).width); f(400, 22); g.fillStyle = "#64748b"; g.fillText(corta(det.join(" · "), 738 - w), P + w + 14, y + 36); }
+      f(700, 32); g.fillStyle = i.parte < 0 ? "#0a7a30" : "#0f172a"; direita(brl(i.parte), W - P, y + 36);
+      y += LH;
+      g.fillStyle = "#eef1f5"; g.fillRect(P, y - 6, W - 2 * P, 2);
+    });
+    if (gr.lista.length > 1) { f(600, 24); g.fillStyle = "#64748b"; direita(`Subtotal ${brl(gr.total)}`, W - P, y + 26); y += 44; }
+  });
+  // Resumo
+  y = 290 + hItens + 40;
+  ret(P - 24, y, W - 2 * (P - 24), hResumo, 28, "#0f1d45");
+  let yy = y + 56;
+  resumoLinhas.forEach(([t, v, c]) => {
+    f(500, 28); g.fillStyle = "rgba(255,255,255,.8)"; g.fillText(t, P, yy);
+    f(700, 30); g.fillStyle = c === "#0f172a" ? "#fff" : c === "#0a7a30" ? "#6ee7a0" : "#fca5a5"; direita(v, W - P, yy);
+    yy += 52;
+  });
+  g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(P, yy - 22, W - 2 * P, 2);
+  f(600, 28); g.fillStyle = "rgba(255,255,255,.75)"; g.fillText(falta > 0.009 ? "Para acertar" : "Situação", P, yy + 30);
+  f(800, 64); g.fillStyle = "#fff"; g.fillText(falta > 0.009 ? brl(falta) : "✓ Tudo pago", P, yy + 100);
+  y += hResumo + 30;
+  // Parcelas futuras
+  if (fut.length) {
+    ret(P - 24, y, W - 2 * (P - 24), hFut, 28, "#fff");
+    f(800, 24); g.fillStyle = "#1d4ed8"; g.fillText("PARCELAS QUE AINDA VÃO VIR", P, y + 50);
+    let yf = y + 100;
+    fut.forEach((x) => {
+      f(500, 28); g.fillStyle = "#0f172a"; g.fillText(corta(x.desc, 520), P, yf);
+      f(400, 24); g.fillStyle = "#64748b"; direita(`mais ${x.faltam}× de ${brl(x.parte)} · até ${curtoCiclo(x.fim)}`, W - P, yf);
+      yf += 48;
+    });
+    y += hFut + 30;
+  }
+  if (pix) {
+    ret(P - 24, y, W - 2 * (P - 24), 76, 20, "#fff");
+    f(600, 28); g.fillStyle = "#64748b"; g.fillText("Pix:", P, y + 49);
+    f(800, 32); g.fillStyle = "#0f172a"; g.fillText(pix, P + 70, y + 50);
+  }
+  g.fillStyle = "#64748b"; f(400, 22); g.textAlign = "center";
+  g.fillText(`Gerado em ${dataBr(hojeIso())} · Qualquer dúvida, é só chamar`, W / 2, H - 32);
+  g.textAlign = "left";
+  return { cv, nome: `cobranca-${chaveNome(p.nome).replace(/[^a-z0-9]+/g, "-")}-${ciclo}.png` };
+}
+
+function abrirCobrar(pid) {
+  cobrarId = pid;
+  const p = pessoa(pid);
+  voltarTexto("cobrar");
+  $("#dlgCobrarTitle").textContent = `Cobrar ${p.nome.split(" ")[0]} — ${nomeCiclo(ciclo)}`;
+  $("#cobrarTexto").value = textoCobranca(pid);
+  $("#cobrarPara").textContent = p.telefone ? `WhatsApp: ${p.telefone}` : "Sem WhatsApp cadastrado: você escolhe o contato ao abrir.";
+  $("#dlgCobrar").showModal();
+}
+async function gerarImagemPessoa(pid = cobrarId) {
+  const { cv, nome } = desenharImagemPessoa(pid);
+  const im = await mostrarImagem("cobrar", cv, nome, `Cobrança de ${nomePessoa(pid)}`);
+  $("[data-cobrar='copiar-abrir']").hidden = !podeCopiarImagem();
+  return im;
+}
+/** Gera a imagem da pessoa sem mostrar (usado no "Cobrar todos") */
+async function prepararImagemPessoa(pid) {
+  const { cv, nome } = desenharImagemPessoa(pid);
+  const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+  if (imagemGrupo) URL.revokeObjectURL(imagemGrupo.url);
+  imagemGrupo = { blob, nome, url: URL.createObjectURL(blob), pid };
+  return imagemGrupo;
+}
+async function enviarImagemPessoa(pid) {
+  await prepararImagemPessoa(pid);
+  if (navigator.canShare && navigator.canShare({ files: [new File([imagemGrupo.blob], imagemGrupo.nome, { type: "image/png" })] })) return compartilharImagem(`Cobrança de ${nomePessoa(pid)}`);
+  if (podeCopiarImagem()) return copiarImagemEAbrir(pid);
+  baixarImagem();
+}
+/** Computador: copia a imagem e abre a conversa da pessoa — é só colar (Ctrl+V). */
+async function copiarImagemEAbrir(pid = cobrarId) {
+  if (!imagemGrupo || (imagemGrupo.pid && imagemGrupo.pid !== pid)) await prepararImagemPessoa(pid);
+  const ok = await copiarImagem(null);
+  const p = pessoa(pid);
+  window.open(linkWhats(p.telefone, `Oi, ${p.nome.split(" ")[0]}! Segue o seu fechamento de ${MESES[+ciclo.slice(5) - 1]} 👇`), "_blank", "noopener");
+  if (ok) toast("Imagem copiada. Na conversa, aperte Ctrl+V para colar e envie.");
 }
 
 function abrirGrupo() {

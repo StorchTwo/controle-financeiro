@@ -133,6 +133,20 @@ function ligarEventos() {
     $$("[data-grupo-modo]").forEach((x) => x.classList.toggle("is-active", x === b));
     $("#grupoTexto").value = textoGrupo(grupoModo);
   }));
+  $("#dlgCobrar").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-cobrar]");
+    if (!b) return;
+    const a = b.dataset.cobrar;
+    const p = pessoa(cobrarId);
+    if (a === "copiar") { try { await navigator.clipboard.writeText($("#cobrarTexto").value); toast("Texto copiado."); } catch { $("#cobrarTexto").select(); } }
+    else if (a === "imagem") await gerarImagemPessoa();
+    else if (a === "compartilhar") await compartilharImagem(`Cobrança de ${p.nome}`);
+    else if (a === "copiar-abrir") await copiarImagemEAbrir();
+    else if (a === "copiar-imagem") await copiarImagem();
+    else if (a === "baixar") baixarImagem();
+    else if (a === "voltar-texto") voltarTexto("cobrar");
+    else if (a === "enviar") window.open(linkWhats(p.telefone, $("#cobrarTexto").value), "_blank", "noopener");
+  });
   $("#dlgGrupo").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-grupo]");
     if (!b) return;
@@ -233,6 +247,7 @@ function ligarEventos() {
     if (fl) {
       const d = fila.lista[fila.i];
       if (fl.dataset.fila === "enviar" && d) cobrar(d.id);
+      if (fl.dataset.fila === "imagem" && d) await enviarImagemPessoa(d.id);
       fila.i++;
       desenharFila();
       return;
@@ -299,7 +314,7 @@ function ligarEventos() {
       case "sair": sair(); break;
       case "ciclo-hoje": ciclo = cicloHoje(); trocarCicloNaUrl(); break;
       case "recebi": abrirPag(pid); break;
-      case "whats": cobrar(pid); break;
+      case "whats": abrirCobrar(pid); break;
       case "copiar": copiar(pid); break;
       case "excluir-pag": {
         const ok = await confirmar("Desfazer este pagamento?", "O pagamento voltou ou foi registrado por engano? O valor volta a constar como em aberto.", "Desfazer");

@@ -396,7 +396,8 @@ function desenharFila() {
       <div class="grow"><b>${esc(d.pessoa.nome)}</b><small>${d.pessoa.telefone ? esc(d.pessoa.telefone) : "sem WhatsApp cadastrado — você escolhe o contato"}</small></div>
       <b class="num">${brl(d.total)}</b></div>
     <div class="row-btns">
-      <button type="button" class="btn btn--primary btn--whats-cheio" data-fila="enviar">${ICON_WHATS}<span>Abrir WhatsApp de ${esc(d.pessoa.nome.split(" ")[0])}</span></button>
+      <button type="button" class="btn btn--primary btn--whats-cheio" data-fila="enviar">${ICON_WHATS}<span>Texto para ${esc(d.pessoa.nome.split(" ")[0])}</span></button>
+      <button type="button" class="btn btn--ghost" data-fila="imagem" title="No computador: copia a imagem e abre a conversa (Ctrl+V). No celular: escolha o WhatsApp e a pessoa.">🖼 Imagem para ${esc(d.pessoa.nome.split(" ")[0])}</button>
       <button type="button" class="btn btn--ghost" data-fila="pular">Pular</button>
     </div>
     <p class="hint">Depois de enviar, volte para esta tela e siga para a próxima pessoa.</p>`;
